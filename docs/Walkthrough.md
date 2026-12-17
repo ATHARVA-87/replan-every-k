@@ -171,7 +171,7 @@ Builds the figure, the README tables (between `<!-- name -->` markers) and the e
 
 ## 7. Weaknesses to raise yourself
 
-1. **The policy is weak.** 11.4% at best, and nearest neighbour beats it. A plain regression MLP averages between different ways humans pushed (multimodal demos), which gives in-between, hesitant actions. The k effect is measured on a weak policy and may differ for a strong one.
+1. **The policy is weak.** 11.4% at best, and nearest neighbour beats it. A common explanation is that a regression MLP averages between different ways humans pushed. v2 did not test this directly, and found the MLP also fails at k = 1 on 5 memorised demos, through closed-loop feedback (see Part 2). The k effect is measured on a weak policy and may differ for a strong one.
 2. **Floor effect with noise.** At 5 and 10 px noise, success is at most 6.4%, so the fixed 5-point margin admits almost every k. The 10 px "established" choice of k = 16 only means that every k is near zero.
 3. **The policy never saw noise in training.** The noise experiment measures robustness to an unseen perturbation, not to noise the policy was trained for.
 4. **Simple noise model:** one Gaussian shift per step, independent across steps. Real sensing errors are correlated in time, include rotation, and arrive with latency.
@@ -185,7 +185,7 @@ Builds the figure, the README tables (between `<!-- name -->` markers) and the e
 
 ## 8. Likely interview questions
 
-1. **Why does k = 1 do so badly here?** With re-planning at every step, each new chunk can be a different average of demonstrations, so the commanded target jumps around and the pusher dithers. Executing several actions of one chunk commits to one plan. The data shows max coverage rising from 0.254 (k = 1) to 0.582 (k = 8).
+1. **Why does k = 1 do so badly here?** v2's bug check gives the best evidence. Even an MLP that memorised 5 demos drifts at k = 1: a small error in the pusher's position produces a slightly wrong target, which moves the pusher further off, and so on. Executing several actions of one chunk follows the plan without reacting to its own small errors. Max coverage rises from 0.254 (k = 1) to 0.582 (k = 8).
 2. **Why does k = 16 drop again?** It runs 1.6 s without looking. Errors build up with no correction, so it is too slow to react.
 3. **Why does noise push the best k down?** A noisy reading corrupts a whole chunk. With smaller k, a bad chunk is replaced sooner. That's a plausible reading, but with success this low it is a direction, not a firm result.
 4. **Why bootstrap over starts and not episodes?** The three seeds' episodes from one start share its difficulty, so they are correlated. Treating 900 episodes as independent would make the intervals too narrow.
@@ -196,7 +196,158 @@ Builds the figure, the README tables (between `<!-- name -->` markers) and the e
 9. **Why didn't you use validation loss to choose training length?** I tried: stopping at its minimum dropped success from 6.3% to 0.9%. Imitation loss on held-out demos doesn't measure closed-loop behaviour.
 10. **What's the decision rule and why fix it in advance?** Best k by mean success, then the largest k within 5 points, with a bootstrap interval of the gap. Fixing it before seeing results prevents choosing a rule that favours a preferred answer.
 11. **How did you protect the test set?** The evaluator refuses seeds 10000+ without `--final`, a test checks this, and the code was tagged `v1.0` before the single run.
-12. **Why is nearest neighbour better than your network?** It copies one real demonstration's chunk, which is consistent and committed. The MLP averages several, which blurs decisions at multimodal points. This is the motivation for generative policies such as diffusion, which were outside this project's scope.
+12. **Why is nearest neighbour better than your network?** It copies one real demonstration's chunk, so its actions are always ones a human actually took. Why the MLP does worse is not established. Averaging between modes is the usual explanation, but it was not isolated here, and closed-loop feedback alone already hurts the MLP (Part 2). v2 also shows a weakness of nearest neighbour: being deterministic, it often gets stuck.
 13. **Which result would you trust least?** Everything with noise, because of the floor effect, and the exploratory split by start distance.
 14. **How is this reproducible?** Pinned dataset commit and SHA-256 manifest, pinned package versions, fixed seeds, committed checkpoints, run metadata (commit and versions) in every results file, and three `make` commands.
 15. **What would you do next?** Train with noise augmentation; use a margin relative to the best success, or more starts; add a stronger policy class to test whether the best k holds; model temporally correlated noise and latency.
+
+---
+---
+
+# Part 2: version 2 (branch `v2`, tag `v2.0`)
+
+## 1. What changed, in plain words
+
+v1 left two loose ends: the policy was weak, and its success numbers were hard to interpret. v2 did four things:
+
+1. **Bug check.** Before trusting any number, train an MLP to memorise 5 demos, start the simulator in exactly those demos' first states, and see whether it can repeat them. It reproduces them on the recorded inputs, but drifts in closed loop. While checking this I found that the **human demos themselves rarely reach "success"**.
+2. **A second policy type, flow matching**, which learns to turn random noise into an action chunk instead of predicting one chunk directly.
+3. **Stricter decision rules**, written down before running: no success-based decision unless some k reaches 30% success, and a separate, labelled-secondary rule on coverage.
+4. **A new held-out test** (starts 20000–20499), again used once.
+
+```
+ v1 data + validator ──► bug check (memorise 5 demos, replay) ──► data facts (demos rarely reach 0.95)
+                                │
+                                ▼
+         MLP (v1 models) + flow matching (new, 3 seeds) + nearest neighbour
+                                │
+                                ▼
+         300 dev starts × 5 k × 3 noise ──► primary rule (30% gate) + secondary rule (coverage)
+                                │
+                                ▼
+         tag v2.0 ──► 500 new held-out starts, once
+```
+
+| | v1 | v2 |
+|---|---|---|
+| main policy | MLP, 20,000 training steps | flow matching, 150,000 training steps |
+| best clean dev success | 11.4% (k = 8) | 28.2% (k = 2) |
+| held-out success at that k | 10.9% | 24.5% |
+| decision | k = 8 (5-point rule) | primary: no decision; secondary (coverage): k = 8 |
+
+(From `results/decision.json`, `results/final/`, `results/v2/summary.csv`, `results/v2/decision.json`, `results/v2/final/`; the README table is generated from them.)
+
+## 2. New terms
+
+- **Flow matching:** a way to train a policy that *samples* an action chunk. Draw random noise z with the same shape as a chunk. Draw a time t between 0 and 1. Mix x = (1 − t)·z + t·a, a point on the straight line from the noise to the expert chunk a. Train the network to output the direction a − z from x. At run time, start from fresh noise and follow the predicted directions for 10 small steps; you end at a chunk.
+- **Euler step:** one small step along the predicted direction: x ← x + 0.1 · v(x, t). Ten of them take x from t = 0 to t = 1.
+- **Plan vs network pass:** a plan is one call to the policy (one new chunk). The MLP needs 1 network pass per plan; flow needs 10 (one per Euler step); nearest neighbour needs none (it is a lookup). v2 counts both.
+- **Deterministic vs stochastic policy:** the MLP and nearest neighbour always give the same output for the same input; flow does not (different noise, different sample), but we seed the noise so reruns are identical.
+- **Gate (30% rule):** a decision rule that refuses to choose when every option is poor, because "within 5 points of a 2% best" says nothing.
+
+## 3. Code tour (v2 additions)
+
+### `validate.py::set_recorded_state` and `bugcheck.py`
+v1's replay code, moved into one function: put the block and the pusher exactly where a recording says. `bugcheck.py` uses it to start rollouts from 5 demos' recorded first states, and also holds checks A–C:
+- per-step pusher error in closed loop;
+- recorded reward against replayed coverage;
+- replay holding the last action.
+
+### `policy.py`: `FlowMLP`, `euler_sample`, `FlowPolicy`
+```python
+class FlowMLP(nn.Module):        # same 3 x 512 GELU body as the MLP
+    def forward(self, obs, x, t):
+        return self.mlp(torch.cat([obs, x.flatten(1), t], dim=1))   # 36 + 32 + 1 inputs -> 32 velocities
+
+def euler_sample(model, obs, z, n_steps):
+    x, dt = z, 1.0 / n_steps
+    for i in range(n_steps):
+        x = x + dt * model(obs, x, torch.full((x.shape[0], 1), i * dt))
+    return x
+```
+`FlowPolicy.__call__` draws z from `np.random.default_rng([train_seed, env_seed, step])`, so the same episode always samples the same chunks. `passes_per_plan = 10` is how the rollout counts network passes.
+
+### `train.py::flow_loss` (most important new lines)
+```python
+z = torch.randn(a.shape, generator=gen)                 # noise, same shape as the (scaled) chunk
+t = torch.rand((a.shape[0], 1), generator=gen)          # one time per sample, uniform in [0, 1]
+x = (1 - t[:, :, None]) * z + t[:, :, None] * a         # point on the line from z to a
+return masked_mse(model(obs, x, t), a - z, mask)        # predict the direction; same padding mask as v1
+```
+The mask is v1's: padded steps past the episode end do not count. Everything else in training (data, split, scaling, optimiser, seeds) is shared with the MLP, in a separate `flow.train` config block so flow tuning could not change the MLP.
+
+### `rollout.py`
+The policy now receives the environment step (`policy(prev, obs, t)`), needed only to seed flow's noise, and each row records `network_passes`. The v2 MLP rows are identical to v1's 13,500 rows, which shows these changes altered nothing for the MLP.
+
+### `evaluate.py`, `stats.py`
+- `v2experiment` runs MLP, flow and nearest neighbour on the same starts. Nearest neighbour runs once, because it has no training seed.
+- `stats.decide_v2` applies the gated primary rule and the secondary coverage rule.
+- `paired_policy_difference` compares two policies per start, averaged over all 15 settings, so no best k is picked on the same data.
+
+### `nn_noise_check.py`
+Tests why nearest neighbour does better with noise; see below.
+
+## 4. "The test showed X, so Y" (v2, real events)
+
+1. **The bug check showed the humans' own recorded actions never reach success** from the 5 recorded starts, so I measured all 206 demos. Only 7 exceed 0.95 coverage when replayed to their end. Holding the last action until step 300 raises that to 54. The dataset's last-frame reward repeats the previous frame's value, so the effect of the final action is never stored (check B).
+2. **I first reported that the memorised MLP stayed within 5 px for 10 steps in all 5 episodes.** The data I was quoting already contradicted that: episode 4 was 25 px off by step 5. A per-step trace showed the pusher error passes 5 px at steps 4, 6, 8 and 10 in four episodes. The claim was corrected in DECISIONS and the README. The trace also showed the cause: the model is accurate on recorded inputs, and errors grow through feedback.
+3. **Flow's first tuning attempt failed** (0.8% success), and its validation loss was still falling, so I trained longer: 60,000 steps gave 9.7%, and 150,000 gave 21.5%.
+4. **Nearest neighbour succeeded more with noise.** I tested a hypothesis rather than accepting it. Clean, 46 of 49 failures are stuck; with noise, only 4 are. Noise breaks a deterministic policy's loops.
+5. **My time estimate was too low:** 12–15 min estimated, 18.7 min actual.
+6. **The first v2 figure cut off nearest neighbour's noisy results** because of the shared y-axis. Fixed by setting the axis from the largest interval.
+
+## 5. A 3-minute script (v2)
+
+> "In version 1 I measured how many of 16 predicted actions a PushT policy should execute before re-planning. The policy was weak, so in version 2 I first checked for bugs. I trained a model to memorise five demonstrations and started the simulator from their exact recorded states. That revealed something about the data: only 7 of 206 human demonstrations reach the task's 95% coverage threshold when replayed. Holding the last action until the time limit raises that to 54. So 'success' mostly measures pushing past where the human stopped.
+>
+> I then added a flow-matching policy, the same network body trained to turn noise into an action chunk, and fixed stricter rules in advance: no success-based decision unless some setting reaches 30%, plus a separate coverage rule labelled secondary.
+>
+> Flow beat the MLP by 7 points of success averaged over all settings, interval 6.4 to 7.7, so it became the main policy. On a new held-out set it reached 24.5% at k = 2, against 9.2% for the MLP at its best k. Neither reached 30%, so the primary answer is 'no decision'. On coverage, flow should re-plan every 8 steps, which needs 87% fewer plans than every step.
+>
+> Two honest findings: flow trained 7.5 times longer than the MLP. And nearest neighbour did better with noise, which I traced to noise breaking a deterministic policy's loops, not to robustness."
+
+## 6. Numbers to quote (v2)
+
+| Number | Meaning | File |
+|---|---|---|
+| 7 of 206 / 54 of 206 | demos above 0.95 coverage: replayed to their end / holding the last action to step 300 | `results/v2/bugcheck.json` |
+| 0.897 / 0.927 | median max coverage of the demos in those two replays | `results/v2/bugcheck.json` |
+| 1.0526 | median recorded reward ÷ replayed coverage (= 1/0.95) | `results/v2/bugcheck.json` |
+| steps 4, 6, 8, 10 | first step the memorised MLP's pusher is more than 5 px off, k = 1 (4 of 5 episodes) | `results/v2/bugcheck.json` |
+| 0.8% → 9.7% → 21.5% | flow mean success over k at 20k, 60k, 150k training steps | `results/v2/tuning/*`, `docs/DECISIONS.md` |
+| 28.2% (k = 2) | flow best clean dev success | `results/v2/summary.csv` |
+| 24.5% [22.3%, 26.7%] | flow held-out success at k = 2 | `results/v2/final/` (README table) |
+| 9.2% | MLP held-out success at k = 8 | `results/v2/final/` |
+| 29.8% | nearest neighbour held-out success at k = 16 | `results/v2/final/` |
+| +7.0 points [6.4, 7.7] | flow − MLP success, all settings, paired | `results/v2/decision.json` |
+| −20.4 points [−22.9, −18.1] | flow − nearest neighbour success, all settings | `results/v2/decision.json` |
+| 0.807 (k = 4) | flow best clean dev mean max coverage | `results/v2/summary.csv` |
+| 126.8 vs 12.7 | network passes per 100 steps at k = 8: flow vs MLP | `results/v2/summary.csv` |
+| 46 of 49 / 4 | nearest neighbour stuck failures, clean / 5 px (60 starts, k = 1) | `results/v2/nn_noise_check.json` |
+| 1,123 s | v2 experiment wall time (105 settings) | `results/v2/timings.json` |
+
+## 7. Weaknesses to raise yourself (v2)
+
+1. **The success threshold sits above where most demos end**, so success measures overshooting the demonstrations as much as imitating them.
+2. **Flow had 150,000 training steps and the MLP 20,000.** Part of the gap may be training, not method.
+3. **No experiment isolates why flow beats the MLP.** Do not say "averaging" without one.
+4. **Nearest neighbour's noisy success is exploration by noise**, not robustness, and it was measured with a single run (no training seeds).
+5. **Flow costs 10× the network passes per plan.** At k = 8 that is 126.8 passes per 100 steps against 12.7 for the MLP.
+6. **The secondary rule uses coverage, and v1 coverage results had been seen** when that rule was written.
+7. **Flow beats nearest neighbour on coverage** (clean, at every k) **but not on success**. The two metrics disagree.
+
+## 8. Interview questions (v2)
+
+1. **What is flow matching, in one sentence?** Learn the direction from noise to an expert action chunk along a straight line, then follow that direction from fresh noise for a few steps to produce a chunk.
+2. **Why could flow beat regression?** It can represent several possible chunks for one observation instead of a single prediction. That is a plausible reason, but this project did not isolate it.
+3. **Why 10 Euler steps?** Fixed by the plan before running. More steps cost more passes; fewer integrate the path less accurately. It was not tuned.
+4. **Why seed sampling by (training seed, start, step)?** So reruns are identical, and so every k at the same step uses the same noise, keeping comparisons paired.
+5. **Why is there no primary decision?** The rule needed a best success of at least 30%. Flow's best was 28.2%, so the rule declines to choose.
+6. **What does the secondary rule say?** Flow, clean: re-plan every 8 steps. Its coverage is within 0.05 of the best k (4), and the gap's interval [−0.018, 0.020] lies well inside the margin.
+7. **Why did the demos rarely "succeed"?** Their recordings stop while the pusher is still moving, and the effect of the last action is not stored. Holding the last action until step 300 brings 54 of 206 over the threshold.
+8. **How did you check for a bug?** Memorise 5 demos, start from their exact recorded states, compare with replaying the recorded actions, and check scaling, history and timing per step.
+9. **What was wrong in your own report, and how was it caught?** I said the k = 1 rollout stayed within 5 px for 10 steps in all 5 episodes. The quoted data showed 25 px at step 5 in one episode. A per-step trace corrected it.
+10. **Why does noise help nearest neighbour?** It is deterministic and gets stuck; noise varies its lookup. Measured: stuck failures fell from 46 to 4 on 60 starts.
+11. **Is flow better than nearest neighbour?** On success, no: 20.4 points worse averaged over all settings. On clean coverage, yes, at every k.
+12. **How do you know the v2 code didn't change v1's results?** The MLP's 13,500 v2 rows are identical to v1's.
+13. **What would you do next?** Train the MLP for 150,000 steps for a fair comparison; add an experiment that tests mode averaging directly (for example, starts where demos split left/right); define success against the demos' reachable coverage; train with noise.

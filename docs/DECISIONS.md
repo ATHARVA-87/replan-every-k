@@ -154,3 +154,10 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
 ## v2 step 4: final test (results/v2/final, run once after tagging v2.0)
 
 - Starts 20000-20499, clean, each policy at k = 1 and at its best clean dev k (flow 2, MLP 8, nearest neighbour 16). Took 351 s. The CSVs record `9df0c76-dirty`: the only uncommitted change was report.py (write-up code); the evaluation code is the tagged v2.0.
+
+## v2 step 5: write-up
+
+- **README** (Claude): v2 is the main story; v1 is kept side by side (generated table) and in a collapsed section with its figure, tables and GIF. It lists everything that failed in both versions. It is longer than v1's one page because the side-by-side comparison and failure list were requested.
+- **Averaging** (Claude): the walkthrough's v1 text named mode averaging as the MLP's problem in three places; rewritten, because no experiment isolates it (see v2 self-review).
+- **v2 figure** (Claude): 2 x 3 panels (success and max coverage x noise level), policies in the first three categorical colours with markers; the first version clipped nearest neighbour's noisy success through a shared y-axis and was fixed.
+- **Not pushed or published** (user rule).

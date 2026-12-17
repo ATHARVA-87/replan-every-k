@@ -221,15 +221,16 @@ def figure_v2(summary, path="results/v2/figures/policies_vs_k.png"):
                 ax.spines[side].set_visible(False)
             if row == 0:
                 ax.set_title(f"noise {noise} px", fontsize=10)
-                ax.set_ylim(bottom=0)
+                ax.set_ylim(0, 105 * summary.success_ci_high.max())     # room for every interval in every panel
             else:
                 ax.set_xlabel("k (actions executed before re-planning)")
             if col == 0:
                 ax.set_ylabel(label)
-    axes[0, 0].legend(frameon=False, fontsize=9)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper right", ncol=3, frameon=False, fontsize=9)
     fig.suptitle("v2, dev starts: 300 starts x 3 training seeds (nearest neighbour: 1), 95% bootstrap intervals over starts",
                  fontsize=9, color="#666666", x=0.01, ha="left")
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
     out = ROOT / path
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out)
@@ -300,6 +301,38 @@ def final_table_v2(summary):
     return head + "\n".join(lines)
 
 
+def side_by_side(summary_v2, decision_v2):
+    """v1 and v2 main policies next to each other, all values read from results/."""
+    from replan.evaluate import load_rows
+    v1s = pd.read_csv(ROOT / "results/summary.csv")
+    v1d = read("results/decision.json")["by_noise"]["0"]
+    v1_best = v1s[v1s.noise == 0].sort_values(["success", "k"], ascending=[False, True]).iloc[0]
+    v1_cov = v1s[v1s.noise == 0].sort_values("max_coverage", ascending=False).iloc[0]
+    fl = summary_v2[(summary_v2.policy == "flow") & (summary_v2.noise == 0)]
+    fl_best = fl.sort_values(["success", "k"], ascending=[False, True]).iloc[0]
+    fl_cov = fl.sort_values("max_coverage", ascending=False).iloc[0]
+    sec = decision_v2["by_policy"]["flow"]["0"]["secondary"]
+    fl_chosen = fl[fl.k == sec["chosen_k"]].iloc[0]
+    v1_final = load_rows("results/final")
+    v1_final_best = v1_final[v1_final.k == v1d["chosen_k"]].success.mean()
+    v2_final = load_rows("results/v2/final") if (ROOT / "results/v2/final").exists() else None
+    fl_final = (pct(v2_final[(v2_final.policy == "flow") & (v2_final.k == int(fl_best.k))].success.mean())
+                if v2_final is not None else "not run")
+    rows = [
+        ("main policy", "MLP regression, 20,000 steps", "flow matching, 150,000 steps, 10 Euler steps"),
+        ("decision rule (clean)", f"5-point success rule: k = {v1d['chosen_k']}",
+         f"primary: no decision (best success below 30%); secondary (max coverage): k = {sec['chosen_k']}"),
+        ("best clean dev success", f"{pct(v1_best.success)} (k = {int(v1_best.k)})", f"{pct(fl_best.success)} (k = {int(fl_best.k)})"),
+        ("held-out success at that k", f"{pct(v1_final_best)} (k = {v1d['chosen_k']})", f"{fl_final} (k = {int(fl_best.k)})"),
+        ("best clean dev max coverage", f"{v1_cov.max_coverage:.3f} (k = {int(v1_cov.k)})", f"{fl_cov.max_coverage:.3f} (k = {int(fl_cov.k)})"),
+        ("plans / 100 steps at the chosen k", f"{v1s[(v1s.noise == 0) & (v1s.k == v1d['chosen_k'])].calls_per_100_steps.iloc[0]:.1f}",
+         f"{fl_chosen.plans_per_100_steps:.1f}"),
+        ("network passes / 100 steps at the chosen k", f"{v1s[(v1s.noise == 0) & (v1s.k == v1d['chosen_k'])].calls_per_100_steps.iloc[0]:.1f}",
+         f"{fl_chosen.network_passes_per_100_steps:.1f}"),
+    ]
+    return "| | v1 | v2 |\n|---|---|---|\n" + "\n".join(f"| {a} | {b} | {c} |" for a, b, c in rows)
+
+
 def main_v2():
     summary = pd.read_csv(ROOT / "results/v2/summary.csv")
     decision = read("results/v2/decision.json")
@@ -307,7 +340,8 @@ def main_v2():
     readme = ROOT / "README.md"
     text = readme.read_text()
     for name, content in [("v2results", results_table_v2(summary)), ("v2decision", decision_table_v2(decision)),
-                          ("v2compare", comparison_table_v2(decision)), ("v2final", final_table_v2(summary))]:
+                          ("v2compare", comparison_table_v2(decision)), ("v2final", final_table_v2(summary)),
+                          ("sidebyside", side_by_side(summary, decision))]:
         text = fill(text, name, content)
     readme.write_text(text)
     print("v2 README tables and figure updated")

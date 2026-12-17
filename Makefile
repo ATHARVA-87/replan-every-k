@@ -2,7 +2,7 @@
 PY ?= python
 RUN = PYTHONPATH=src $(PY) -W ignore::UserWarning
 
-.PHONY: setup validate train experiment final report test
+.PHONY: setup validate train experiment final report test train-flow v2-experiment v2-final v2-report
 
 setup:
 	$(PY) -m pip install -r requirements.lock.txt
@@ -26,3 +26,18 @@ report:
 
 test:
 	$(RUN) -m pytest -q
+
+# ---- v2 ----
+train-flow:
+	$(RUN) -m replan.train --kind flow
+
+v2-experiment:
+	$(RUN) -m replan.evaluate v2experiment
+	$(RUN) -m replan.stats --v2
+
+v2-final:
+	$(RUN) -m replan.evaluate v2final --final
+
+v2-report:
+	$(RUN) -m replan.report --v2
+	$(RUN) -m replan.report
