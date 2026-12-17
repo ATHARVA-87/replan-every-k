@@ -1,7 +1,10 @@
 """One episode in the simulator: execute k actions of each predicted chunk, then re-plan.
 
-A "policy" here is any function  policy(prev_obs, obs) -> (H, 2) array of absolute pusher targets,
-where obs = 18 numbers: pusher x, y, then the 16 keypoint coordinates (same order as the dataset).
+A "policy" here is any function  policy(prev_obs, obs, step) -> (H, 2) array of absolute pusher targets,
+where obs = 18 numbers: pusher x, y, then the 16 keypoint coordinates (same order as the dataset), and
+step is the environment step (used only to seed the flow policy's sampling noise).
+A policy may set `passes_per_plan`: network forward passes per plan (MLP 1, flow 10; default 0 for
+policies without a network: hold still, random, nearest neighbour).
 """
 import warnings
 
@@ -65,7 +68,7 @@ def run_episode(env, policy, env_seed, k, noise_std=0.0, max_steps=300, record_f
         if prev_seen is None:
             prev_seen = seen             # first step: repeat the first observation
         if plan is None or used >= k:
-            plan, used = np.asarray(policy(prev_seen, seen)), 0
+            plan, used = np.asarray(policy(prev_seen, seen, t)), 0
             calls += 1
         action = plan[used]
         used += 1
@@ -86,13 +89,14 @@ def run_episode(env, policy, env_seed, k, noise_std=0.0, max_steps=300, record_f
     # identical runs although the physics is bit-identical. Decision by the user, see docs/DECISIONS.md.
     row = {"env_seed": env_seed, "k": k, "noise": noise_std, "success": success,
            "max_coverage": round(max_cov, 10), "steps": steps, "model_calls": calls,
+           "network_passes": calls * getattr(policy, "passes_per_plan", 0),
            "init_block_dist": float(np.linalg.norm(block_xy - GOAL_XY))}
     return (row, frames) if record_frames else row
 
 
 def hold_still_policy(horizon=16):
     """Baseline: command the pusher's current position."""
-    return lambda prev, obs: np.tile(obs[:2], (horizon, 1))
+    return lambda prev, obs, step=0: np.tile(obs[:2], (horizon, 1))
 
 
 def coverage_after_hold(env, agent_xy, block_pose):

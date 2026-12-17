@@ -1,0 +1,237 @@
+{
+  "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "steps": 15000,
+  "device": "cuda",
+  "log": [
+    {
+      "step": 0,
+      "train_loss": 1.2114129066467285
+    },
+    {
+      "step": 500,
+      "train_loss": 0.13405436277389526
+    },
+    {
+      "step": 1000,
+      "train_loss": 0.14520929753780365
+    },
+    {
+      "step": 1500,
+      "train_loss": 0.11592085659503937
+    },
+    {
+      "step": 2000,
+      "train_loss": 0.09892857074737549
+    },
+    {
+      "step": 2500,
+      "train_loss": 0.08874423801898956
+    },
+    {
+      "step": 3000,
+      "train_loss": 0.09570682048797607
+    },
+    {
+      "step": 3500,
+      "train_loss": 0.06248970702290535
+    },
+    {
+      "step": 4000,
+      "train_loss": 0.07215338200330734
+    },
+    {
+      "step": 4500,
+      "train_loss": 0.07892937958240509
+    },
+    {
+      "step": 5000,
+      "train_loss": 0.08608487248420715
+    },
+    {
+      "step": 5500,
+      "train_loss": 0.06337954849004745
+    },
+    {
+      "step": 6000,
+      "train_loss": 0.05980834737420082
+    },
+    {
+      "step": 6500,
+      "train_loss": 0.05179291591048241
+    },
+    {
+      "step": 7000,
+      "train_loss": 0.05554404482245445
+    },
+    {
+      "step": 7500,
+      "train_loss": 0.048733364790678024
+    },
+    {
+      "step": 8000,
+      "train_loss": 0.04555906355381012
+    },
+    {
+      "step": 8500,
+      "train_loss": 0.050047196447849274
+    },
+    {
+      "step": 9000,
+      "train_loss": 0.04730634018778801
+    },
+    {
+      "step": 9500,
+      "train_loss": 0.03805011883378029
+    },
+    {
+      "step": 10000,
+      "train_loss": 0.05015560984611511
+    },
+    {
+      "step": 10500,
+      "train_loss": 0.043432511389255524
+    },
+    {
+      "step": 11000,
+      "train_loss": 0.04000592604279518
+    },
+    {
+      "step": 11500,
+      "train_loss": 0.039027225226163864
+    },
+    {
+      "step": 12000,
+      "train_loss": 0.03800024464726448
+    },
+    {
+      "step": 12500,
+      "train_loss": 0.04196537658572197
+    },
+    {
+      "step": 13000,
+      "train_loss": 0.04997400939464569
+    },
+    {
+      "step": 13500,
+      "train_loss": 0.05226951092481613
+    },
+    {
+      "step": 14000,
+      "train_loss": 0.044781945645809174
+    },
+    {
+      "step": 14500,
+      "train_loss": 0.038957588374614716
+    },
+    {
+      "step": 14999,
+      "train_loss": 0.038536835461854935
+    }
+  ],
+  "sampled_chunk_error_px_per_episode": [
+    7.558331568558146,
+    12.321555665611656,
+    9.707598278338942,
+    11.4914510381862,
+    11.906957548734528
+  ],
+  "meta": {
+    "git_commit": "d1429c2636eefef5c2fbd1774ba0d766f844f124-dirty",
+    "packages": {
+      "torch": "2.6.0+cu124",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "21.0.0",
+      "scipy": "1.16.0",
+      "matplotlib": "3.10.6",
+      "pyyaml": "6.0.3",
+      "gymnasium": "1.4.0",
+      "gym-pusht": "0.1.8",
+      "pymunk": "6.11.1",
+      "shapely": "2.2.0",
+      "huggingface_hub": "0.36.2",
+      "pytest": "9.1.1"
+    },
+    "config": {
+      "data": {
+        "repo_id": "lerobot/pusht_keypoints",
+        "revision": "ace8c161a68bc025c21a5f29f85b86a9a2c5e64b",
+        "dir": "data/pusht_keypoints",
+        "split_file": "data/split.json",
+        "expected_episodes": 206,
+        "expected_frames": 25650,
+        "fps": 10,
+        "n_train": 186,
+        "n_val": 20,
+        "split_seed": 0
+      },
+      "policy": {
+        "n_obs": 2,
+        "horizon": 16,
+        "hidden": 512,
+        "layers": 3
+      },
+      "train": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "steps": 20000,
+        "batch_size": 256,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "out_dir": "results/checkpoints"
+      },
+      "flow": {
+        "euler_steps": 10,
+        "out_dir": "results/v2/checkpoints",
+        "train": {
+          "steps": 20000,
+          "batch_size": 256,
+          "lr": 0.001,
+          "weight_decay": 0.01
+        }
+      },
+      "eval": {
+        "dev_seeds": [
+          0,
+          300
+        ],
+        "final_seeds": [
+          20000,
+          20500
+        ],
+        "retired_final_seeds": [
+          10000,
+          10500
+        ],
+        "max_steps": 300,
+        "success_coverage": 0.95
+      },
+      "experiment": {
+        "ks": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "noise_stds": [
+          0,
+          5,
+          10
+        ],
+        "margin": 0.05,
+        "bootstrap": 10000,
+        "bootstrap_seed": 0
+      }
+    }
+  }
+}

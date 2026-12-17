@@ -26,9 +26,19 @@ train:
   weight_decay: 0.01
   out_dir: results/checkpoints
 
+flow:                          # v2 flow-matching policy; same inputs and hidden layers as the MLP
+  euler_steps: 10
+  out_dir: results/v2/checkpoints
+  train:                       # starts equal to the MLP's training settings; tuning changes only this block
+    steps: 20000
+    batch_size: 256
+    lr: 1.0e-3
+    weight_decay: 0.01
+
 eval:
   dev_seeds: [0, 300]          # range: 0..299
-  final_seeds: [10000, 10500]  # range: 10000..10499, only with --final
+  final_seeds: [20000, 20500]  # v2 final test: 20000..20499, only with --final
+  retired_final_seeds: [10000, 10500]  # v1 final test, already used once: always refused
   max_steps: 300
   success_coverage: 0.95
 

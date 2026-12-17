@@ -114,3 +114,16 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
 3. Best k for flow with clean sensing: [1 / 2 / 4 / 8 / 16]
 
 (Recorded exactly as given: the options are listed but none was chosen; no choice was filled in for the user.)
+
+## v2 step 2: flow matching
+
+- **Main-policy comparison** (Claude, fixed before any flow result): "paired improvement" = flow minus MLP success averaged over all 15 settings (5 k x 3 noise), per start, seeds averaged, bootstrap over starts; flow replaces the MLP only if the 95% interval lies above 0. Rejected comparing each at its own best k, because picking the best k on the same starts biases the comparison.
+- **Flow network** (Claude): the same 3 hidden layers of 512 with GELU; inputs = 36 observation numbers + the noisy chunk (32) + t (1); output = velocity (32). Time enters by concatenation, the simplest choice.
+- **Flow training** (Claude): starts from the MLP's settings (AdamW, lr 1e-3 cosine, batch 256, 20,000 steps, seeds 0-2), in a separate `flow.train` config block so flow tuning cannot change the MLP.
+- **MLP** (Claude): no bug was found in step 1, so v2 uses v1's three MLP checkpoints unchanged.
+- **Sampling** (Claude): z drawn with numpy from a generator seeded by (training seed, environment seed, step); 10 Euler steps from t = 0 to 1; final actions clipped to 0..512.
+- **Flow overfit check** (Claude): 5 episodes, 15,000 steps: loss 1.21 -> 0.039; sampled chunks 7.6-12.3 px from the recorded actions on average (MLP: 1.7-3.4 px). Accepted as a working implementation (results/v2/flow_overfit.json).
+- **Plans and passes** (Claude): `model_calls` counts plans; the new `network_passes` counts forward passes (MLP 1 per plan, flow 10, nearest neighbour, hold and random 0).
+- **Nearest neighbour** (Claude): no training seed, so it runs once per setting (recorded as training seed 0).
+- **Seeds** (Claude): v1's final seeds 10000-10499 are now refused even with `--final`.
+- **Flow tuning rule** (Claude): same as v1: dev starts, clean, success averaged over all 5 k and 3 seeds.

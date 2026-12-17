@@ -32,6 +32,9 @@ def check_seeds(env_seeds, cfg, final):
     lo, hi = cfg["eval"]["final_seeds"]
     if not final and any(lo <= s < hi for s in env_seeds):
         raise ValueError(f"seeds {lo}..{hi - 1} are the final test; pass --final to use them")
+    rlo, rhi = cfg["eval"].get("retired_final_seeds", [0, 0])
+    if any(rlo <= s < rhi for s in env_seeds):
+        raise ValueError(f"seeds {rlo}..{rhi - 1} were v1's final test and are not used again")
 
 
 def evaluate(policy_for_seed, env_seeds, k, noise_std, train_seed, cfg, final=False):
@@ -50,7 +53,7 @@ def evaluate(policy_for_seed, env_seeds, k, noise_std, train_seed, cfg, final=Fa
 
 def random_policy(env_seed, horizon=16):
     rng = np.random.default_rng(env_seed)
-    return lambda prev, obs: rng.uniform(0, 512, size=(horizon, 2))
+    return lambda prev, obs, step=0: rng.uniform(0, 512, size=(horizon, 2))
 
 
 def policy_factory(name, train_seed, cfg):
@@ -66,6 +69,9 @@ def policy_factory(name, train_seed, cfg):
     if name == "model":
         p = pol.load_policy(Path(cfg["train"]["out_dir"]) / f"seed{train_seed}.pt")
         return lambda s: p
+    if name == "flow":
+        model, norm, _ = pol.load_flow(Path(cfg["flow"]["out_dir"]) / f"flow_seed{train_seed}.pt")
+        return lambda s: pol.FlowPolicy(model, norm, train_seed, s, cfg["flow"]["euler_steps"])
     raise ValueError(name)
 
 
@@ -136,6 +142,35 @@ def tuning(cfg, tag):
     return rows
 
 
+# ---------- v2 runs (results under results/v2/) ----------
+
+def v2_settings(policy, cfg, ks=None, noises=None, seeds=None):
+    """Nearest neighbour has no training seed, so it runs once (train_seed 0)."""
+    ks = ks or cfg["experiment"]["ks"]
+    noises = cfg["experiment"]["noise_stds"] if noises is None else noises
+    seeds = [0] if policy == "nn" else (seeds or cfg["train"]["seeds"])
+    return [{"policy": policy, "train_seed": t, "k": k, "noise": n} for t in seeds for k in ks for n in noises]
+
+
+def v2_tuning(cfg, tag):
+    """Same rule as v1 tuning: dev starts, clean, all 5 k, success averaged over k and seeds."""
+    rows = run_grid(v2_settings("flow", cfg, noises=[0]), seed_list(cfg, "dev"), f"results/v2/tuning/{tag}", cfg)
+    print(f"{tag}: mean success {rows.success.mean():.4f}, mean max coverage {rows.max_coverage.mean():.4f}")
+    print(rows.groupby("k")[["success", "max_coverage"]].mean())
+
+
+def v2_experiment(cfg):
+    settings = sum((v2_settings(p, cfg) for p in ["model", "flow", "nn"]), [])
+    return run_grid(settings, seed_list(cfg, "dev"), "results/v2/experiment", cfg)
+
+
+def v2_final(cfg):
+    """Run once after tagging v2.0: clean sensing, each policy at k = 1 and at its best development k."""
+    best = json.loads((ROOT / "results/v2/decision.json").read_text())["best_dev_k_clean"]
+    settings = sum((v2_settings(p, cfg, ks=sorted({1, best[p]}), noises=[0]) for p in ["model", "flow", "nn"]), [])
+    return run_grid(settings, seed_list(cfg, "final"), "results/v2/final", cfg, final=True)
+
+
 def final_test(cfg):
     """Run once, after the code is frozen: clean sensing, k = 1, the best k and the chosen k."""
     decision = json.loads((ROOT / "results/decision.json").read_text())["by_noise"]["0"]
@@ -147,13 +182,22 @@ def final_test(cfg):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("run", choices=["baselines", "tuning", "experiment", "final"])
+    ap.add_argument("run", choices=["baselines", "tuning", "experiment", "final",
+                                    "v2tuning", "v2experiment", "v2final"])
     ap.add_argument("--final", action="store_true", help="allow the final-test starts")
     ap.add_argument("--tag", default="attempt0", help="name of the tuning attempt")
     args = ap.parse_args()
     cfg = load_config()
     if args.run == "tuning":
         tuning(cfg, args.tag)
+    elif args.run == "v2tuning":
+        v2_tuning(cfg, args.tag)
+    elif args.run == "v2experiment":
+        v2_experiment(cfg)
+    elif args.run == "v2final":
+        if not args.final:
+            raise SystemExit("the final test needs --final")
+        v2_final(cfg)
     elif args.run == "final":
         if not args.final:
             raise SystemExit("the final test needs --final")

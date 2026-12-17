@@ -36,7 +36,7 @@ def test_model_calls(env, k, calls):
     assert row["model_calls"] == calls
 
 
-def chase_block(prev, obs):
+def chase_block(prev, obs, step=0):
     """A deterministic policy that reads the (noisy) keypoints: move towards the T's centre."""
     centre = obs[2:].reshape(8, 2).mean(axis=0)
     return np.tile(centre, (16, 1))
@@ -73,7 +73,7 @@ def test_chunk_timing(env, k):
     t mod k of call t // k: plan[0] right after the call, never an entry beyond k - 1."""
     calls = []
 
-    def policy(prev, obs):
+    def policy(prev, obs, step=0):
         calls.append(1)
         return np.array([[len(calls) * 100 + i, 256.0] for i in range(16)])
 
