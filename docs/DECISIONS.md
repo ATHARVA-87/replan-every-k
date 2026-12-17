@@ -190,3 +190,16 @@ Shared: `train()` function, data, split (186/20), training-only scaling, seeds 0
 ## Step 3 note (Claude)
 
 - In v2 the primary rule was already applied to nearest neighbour at 5 px: best k = 16 at 43.3% (not 41.7%, which is k = 1 and k = 8), and the rule chose k = 16 (results/v2/decision.json). v2.1 restates this with the stuck-episode caveat.
+
+## v2.1 results and corrections (results/v21/analysis.json)
+
+- **Timing** (Claude): training estimate 8-11 min, actual 418 s; evaluation estimate 12-15 min, actual 746 s (results/v21/timings.json).
+- **Reproducibility check**: rerun flow and nearest-neighbour rows equal v2's in every shared column.
+- **Step 1 conclusion** (rule): a) flow wins with equal training steps: flow (k = 2) - 150,000-step MLP (k = 4) = +19.2 points [15.7, 22.8]. The 150,000-step MLP did worse than the 20,000-step MLP at every k, so the original gap (16.8 points) grew instead of closing.
+- **Correction of a v2 claim**: "part of the flow-MLP gap may be training length" (v2 DECISIONS, README, walkthrough) is contradicted: equal training steps widened the gap.
+- **Correction of a v2 claim**: "Flow is never stuck" (v2 self-review) was measured on 60 starts at k = 1 only; over all v2.1 settings flow is stuck in 1 of 900 clean episodes at k = 8, and in none of the others.
+- **Step 2** (Claude): stuck does not go together with poor results at k = 1 across policies (clean: nearest neighbour 81.3% stuck, 17.0% success; flow 0.0%, 20.0%; 150k MLP 56.7%, 0.8%); correlation across all settings is about 0. Not claimed as a cause.
+- **New observation** (Claude): the 150,000-step MLP's success with 5 px noise is at most 0.9% at any k (20,000-step MLP: up to 6.4%).
+- **Step 3** (Claude): held-out paired intervals computed from saved v2 final rows; nearest neighbour (k = 16) beat flow (k = 2) by 5.3 points [0.8, 10.0]. The primary rule had already been applied to nearest neighbour at 5 px in v2 (best 43.3% at k = 16, chosen k = 16).
+- **README** (user rule): cut to one page; v1 and v2 detail moved to docs/v1.md and docs/v2.md, v2.1 detail in docs/v21.md.
+- **Self-review** (Claude): v1 and v2 result files unchanged (no diff against branches `main` and `v2` outside results/v21); v2.1 rows use starts 0-299 only (21,000 episodes); all 27 tests pass; every number in README, docs/v21.md and walkthrough part 3 checked against results/v21/analysis.json, results/v2/ and results/v21/timings.json.

@@ -1,0 +1,15 @@
+{
+  "note": "Wall-clock times from the command log (RTX 4050 Laptop GPU for training; 14 worker processes for evaluation).",
+  "train_mlp150k_3_seeds_seconds": 418,
+  "evaluation_70_settings_seconds": 746,
+  "estimates_before_running_minutes": {
+    "training": [
+      8,
+      11
+    ],
+    "evaluation": [
+      12,
+      15
+    ]
+  }
+}

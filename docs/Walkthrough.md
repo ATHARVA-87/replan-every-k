@@ -304,7 +304,7 @@ Tests why nearest neighbour does better with noise; see below.
 >
 > Flow beat the MLP by 7 points of success averaged over all settings, interval 6.4 to 7.7, so it became the main policy. On a new held-out set it reached 24.5% at k = 2, against 9.2% for the MLP at its best k. Neither reached 30%, so the primary answer is 'no decision'. On coverage, flow should re-plan every 8 steps, which needs 87% fewer plans than every step.
 >
-> Two honest findings: flow trained 7.5 times longer than the MLP. And nearest neighbour did better with noise, which I traced to noise breaking a deterministic policy's loops, not to robustness."
+> Two honest findings: flow trained 7.5 times longer than the MLP (v2.1 later showed this does not explain the gap; see Part 3). And nearest neighbour did better with noise, which I traced to noise breaking a deterministic policy's loops, not to robustness."
 
 ## 6. Numbers to quote (v2)
 
@@ -329,7 +329,7 @@ Tests why nearest neighbour does better with noise; see below.
 ## 7. Weaknesses to raise yourself (v2)
 
 1. **The success threshold sits above where most demos end**, so success measures overshooting the demonstrations as much as imitating them.
-2. **Flow had 150,000 training steps and the MLP 20,000.** Part of the gap may be training, not method.
+2. **Flow had 150,000 training steps and the MLP 20,000.** Part of the gap may be training, not method. *(Corrected in Part 3: a 150,000-step MLP did worse.)*
 3. **No experiment isolates why flow beats the MLP.** Do not say "averaging" without one.
 4. **Nearest neighbour's noisy success is exploration by noise**, not robustness, and it was measured with a single run (no training seeds).
 5. **Flow costs 10× the network passes per plan.** At k = 8 that is 126.8 passes per 100 steps against 12.7 for the MLP.
@@ -351,3 +351,66 @@ Tests why nearest neighbour does better with noise; see below.
 11. **Is flow better than nearest neighbour?** On success, no: 20.4 points worse averaged over all settings. On clean coverage, yes, at every k.
 12. **How do you know the v2 code didn't change v1's results?** The MLP's 13,500 v2 rows are identical to v1's.
 13. **What would you do next?** Train the MLP for 150,000 steps for a fair comparison; add an experiment that tests mode averaging directly (for example, starts where demos split left/right); define success against the demos' reachable coverage; train with noise.
+
+---
+---
+
+# Part 3: version 2.1 (branch `v2.1`, tag `v2.1`)
+
+## 1. What v2.1 did
+
+It ran no new held-out tests; everything is on development starts 0–299 or recomputed from saved rows.
+1. **Fairness control.** I retrained the MLP for 150,000 steps, the same as flow, with the same data, batch, optimiser and learning-rate schedule. Then I compared it with flow at each policy's best k and at every k.
+2. **Stuck episodes.** One fixed definition: the episode fails and the pusher moves less than 5 px in total over its last 50 steps. I counted it for every policy, every k, and 0 and 5 px noise.
+3. **Corrections.** Paired intervals for v2's held-out comparisons, flow's success at its coverage-chosen k = 8, and the primary rule for nearest neighbour under noise.
+
+## 2. The new results
+
+| policy (dev, clean) | best k | success | mean max coverage | held-out success, same k |
+|---|---|---|---|---|
+| MLP, 20,000 steps | 8 | 11.4% | 0.582 | 9.2% |
+| MLP, 150,000 steps | 4 | 9.0% | 0.466 | not run |
+| flow, 150,000 steps | 2 | 28.2% | 0.773 | 24.5% |
+| nearest neighbour | 16 | 29.7% | 0.712 | 29.8% |
+
+(From `results/v21/analysis.json` and `results/v2/final/`; the README table is generated from them.)
+
+- **Conclusion a): flow wins with equal training steps.** Flow (k = 2) minus the 150,000-step MLP (k = 4) is +19.2 points [15.7, 22.8]. Flow is also ahead at every matching k, from +7.8 (k = 16) to +24.9 (k = 2).
+- **Longer training made the MLP worse** at every k, so the original gap of 16.8 points grew instead of closing. With 5 px noise the 150,000-step MLP succeeds at most 0.9% of the time.
+- **Stuck share, clean, k = 1:** nearest neighbour 81.3%, 150,000-step MLP 56.7%, flow 0.0%. With 5 px noise these fall to 13.0%, 0.9% and 0.0%.
+- **Held-out, paired:** nearest neighbour (k = 16) beat flow (k = 2) by 5.3 points [0.8, 10.0]. Flow beat the 20,000-step MLP by 15.3 points [12.6, 17.9].
+
+## 3. The three questions
+
+**"Did flow win only because it trained longer?"**
+No. When the MLP got the same 150,000 training steps and the same schedule, it did worse, not better: best 9.0% against 11.4% at 20,000 steps. Flow still won by 19.2 points [15.7, 22.8] at each policy's best k. Two caveats: this is "equal training steps", not equal compute, because flow does 10 network passes per plan; and the best k values were picked on the same starts. The remaining differences between the two setups are listed in `docs/DECISIONS.md`: loss, input size (577,568 vs 560,672 parameters), and minibatch order.
+
+**"Why does copying a demo beat your models?"**
+Stated carefully: nearest neighbour's best held-out success (29.8%) beat flow's (24.5%) by 5.3 points [0.8, 10.0]. Two measured facts bear on it, and neither proves a mechanism:
+- Its actions are always ones a human really took, from a similar state, executed as a whole 16-step piece at its best k (16).
+- It benefits from executing long chunks: its success rises with k (17.0% at k = 1 to 29.7% at k = 16), while the learned policies peak at k = 2–8.
+
+Why the learned models fall short is not isolated. Averaging between modes is a common explanation, but nothing here tests it. And an MLP fails at k = 1 even on 5 memorised demos, through closed-loop feedback.
+
+**"Why does noise help nearest neighbour?"**
+Because it is deterministic, it often gets stuck: the same state gives the same chunk, the pusher stops, and nothing changes. Clean at k = 1, 81.3% of its episodes are stuck. With 5 px noise each lookup differs slightly, stuck episodes fall to 13.0%, and success rises from 17.0% to 41.7%. This is an association within one policy, consistent with noise acting as random exploration; it is not robustness to noise. Across policies, being stuck does not track poor results. Flow is never stuck at k = 1 but succeeds only 20.0% of the time, and the 150,000-step MLP gets *worse* with noise even though it gets stuck less.
+
+## 4. Claims that v2.1 contradicted
+
+- **"Part of the flow–MLP gap may be training length"** (v2): wrong. Equal training steps widened the gap.
+- **"Flow is never stuck"** (v2 self-review, from 60 starts at k = 1): over all v2.1 settings flow is stuck in 1 of 900 clean episodes at k = 8, and in none of the others.
+- **"Nearest neighbour reached 41.7% at 5 px, so the primary rule should apply":** it was already applied in v2. Its best at 5 px was 43.3% at k = 16, and the rule chose k = 16.
+
+## 5. Numbers to quote (v2.1)
+
+| Number | Meaning | File |
+|---|---|---|
+| +19.2 points [15.7, 22.8] | flow (k = 2) − 150,000-step MLP (k = 4), dev, clean | `results/v21/analysis.json` |
+| 9.0% (k = 4) vs 11.4% (k = 8) | best dev success: 150,000-step vs 20,000-step MLP | `results/v21/analysis.json` |
+| 16.8 → 19.2 points | flow − MLP gap at best k, 20,000 → 150,000 MLP steps | `results/v21/analysis.json` |
+| 81.3% / 56.7% / 0.0% | stuck share, clean, k = 1: nearest neighbour / 150k MLP / flow | `results/v21/analysis.json` |
+| 13.0% | nearest neighbour stuck share at 5 px, k = 1 | `results/v21/analysis.json` |
+| −5.3 points [−10.0, −0.8] | held-out flow (k = 2) − nearest neighbour (k = 16) | `results/v21/analysis.json` |
+| +15.3 points [12.6, 17.9] | held-out flow (k = 2) − MLP (k = 8) | `results/v21/analysis.json` |
+| 21.0%, 0.806 | flow dev success and coverage at k = 8 (not run held-out) | `results/v21/analysis.json` |
+| 418 s, 746 s | v2.1 training and evaluation wall time | `results/v21/timings.json` |

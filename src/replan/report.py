@@ -146,6 +146,21 @@ def data_table():
     return "\n".join(lines)
 
 
+DOC_FILES = ["README.md", "docs/v1.md", "docs/v2.md", "docs/v21.md"]
+
+
+def fill_all(pairs):
+    """Replace every <!-- name --> ... <!-- /name --> block in the README and the docs/ result pages."""
+    for f in DOC_FILES:
+        path = ROOT / f
+        if not path.exists():
+            continue
+        text = path.read_text()
+        for name, content in pairs:
+            text = fill(text, name, content)
+        path.write_text(text)
+
+
 def fill(text, name, content):
     pattern = re.compile(rf"(<!-- {name} -->\n).*?(<!-- /{name} -->)", re.S)
     return pattern.sub(lambda m: m.group(1) + content + "\n" + m.group(2), text)
@@ -337,21 +352,148 @@ def main_v2():
     summary = pd.read_csv(ROOT / "results/v2/summary.csv")
     decision = read("results/v2/decision.json")
     figure_v2(summary)
-    readme = ROOT / "README.md"
-    text = readme.read_text()
-    for name, content in [("v2results", results_table_v2(summary)), ("v2decision", decision_table_v2(decision)),
-                          ("v2compare", comparison_table_v2(decision)), ("v2final", final_table_v2(summary)),
-                          ("sidebyside", side_by_side(summary, decision))]:
-        text = fill(text, name, content)
-    readme.write_text(text)
+    fill_all([("v2results", results_table_v2(summary)), ("v2decision", decision_table_v2(decision)),
+              ("v2compare", comparison_table_v2(decision)), ("v2final", final_table_v2(summary)),
+              ("sidebyside", side_by_side(summary, decision))])
     print("v2 README tables and figure updated")
+
+
+# ---------- v2.1 ----------
+
+V21_STYLE = {"model": ("#84b9f3", "--", "o", "MLP 20k"), "mlp150k": ("#1757ac", "-", "o", "MLP 150k"),
+             "flow": ("#f47230", "-", "s", "flow 150k"), "nn": ("#00b894", "-", "^", "nearest neighbour")}
+V21_NAMES = {"model": "MLP, 20,000 steps", "mlp150k": "MLP, 150,000 steps", "flow": "flow, 150,000 steps",
+             "nn": "nearest neighbour"}
+
+
+def figure_v21(table, path="results/v21/figures/clean_policies_vs_k.png"):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    df = pd.DataFrame(table)
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.9), dpi=150)
+    for ax, (metric, scale, label) in zip(axes, [("success", 100, "success rate (%)"),
+                                                 ("max_coverage", 1, "mean max coverage")]):
+        for policy in ["model", "mlp150k", "flow", "nn"]:
+            color, ls, marker, name = V21_STYLE[policy]
+            g = df[df.policy == policy].sort_values("k")
+            y = scale * g[metric].to_numpy()
+            if metric == "success":
+                lo = np.array([c[0] for c in g.success_ci]); hi = np.array([c[1] for c in g.success_ci])
+                ax.errorbar(g.k, y, yerr=100 * np.vstack([g.success - lo, hi - g.success]), color=color, ls=ls,
+                            marker=marker, markersize=6, linewidth=2, capsize=3, elinewidth=1.1, label=name)
+            else:
+                ax.plot(g.k, y, color=color, ls=ls, marker=marker, markersize=6, linewidth=2, label=name)
+            ax.annotate(name, (16, y[-1]), xytext=(7, 0), textcoords="offset points", va="center",
+                        fontsize=8, color="#191919")
+        ax.set_xscale("log", base=2)
+        ax.set_xticks([1, 2, 4, 8, 16], ["1", "2", "4", "8", "16"])
+        ax.set_xlim(0.8, 60)
+        ax.set_xlabel("k (actions executed before re-planning)")
+        ax.set_ylabel(label)
+        ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
+        for side in ["top", "right"]:
+            ax.spines[side].set_visible(False)
+    axes[0].set_ylim(bottom=0)
+    fig.suptitle("Clean sensing, 300 development starts x 3 training seeds (nearest neighbour: 1); "
+                 "success with 95% bootstrap intervals over starts", fontsize=9, color="#666666", x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    out = ROOT / path
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out)
+    plt.close(fig)
+
+
+def step1_table(a):
+    t = pd.DataFrame(a["step1"]["table"])
+    head = "| policy | k | success [95% CI] | seed 0 / 1 / 2 | mean max coverage |\n|---|---|---|---|---|\n"
+    lines = []
+    for policy in ["model", "mlp150k", "flow", "nn"]:
+        for _, r in t[t.policy == policy].sort_values("k").iterrows():
+            seeds = " / ".join(pct(r[c]) for c in ["success_seed0", "success_seed1", "success_seed2"]
+                               if c in r and not pd.isna(r[c]))
+            best = " **(best k)**" if r.k == a["step1"]["best_k"][policy] else ""
+            lines.append(f"| {V21_NAMES[policy]} | {r.k}{best} | {pct(r.success)} [{pct(r.success_ci[0])}, {pct(r.success_ci[1])}] "
+                         f"| {seeds} | {r.max_coverage:.3f} |")
+    return head + "\n".join(lines)
+
+
+def step1_compact(a):
+    """One row per policy at its best k (README), with the v2 held-out success where that setting was run."""
+    from replan.evaluate import load_rows
+    t = pd.DataFrame(a["step1"]["table"])
+    final = load_rows("results/v2/final")
+    head = ("| policy | best dev k | dev success [95% CI] | dev success by seed (0 / 1 / 2) | dev mean max coverage "
+            "| held-out success, same k |\n|---|---|---|---|---|---|\n")
+    lines = []
+    for policy in ["model", "mlp150k", "flow", "nn"]:
+        r = t[(t.policy == policy) & (t.k == a["step1"]["best_k"][policy])].iloc[0]
+        seeds = " / ".join(pct(r[c]) for c in ["success_seed0", "success_seed1", "success_seed2"]
+                           if c in r and not pd.isna(r[c]))
+        f = final[(final.policy == policy) & (final.k == r.k)]
+        held = pct(f.success.mean()) if len(f) else "not run"
+        lines.append(f"| {V21_NAMES[policy]} | {r.k} | {pct(r.success)} [{pct(r.success_ci[0])}, {pct(r.success_ci[1])}] "
+                     f"| {seeds or 'one run'} | {r.max_coverage:.3f} | {held} |")
+    return head + "\n".join(lines)
+
+
+def paired_table(a):
+    s1 = a["step1"]
+    def row(d, label):
+        return f"| {label} | {pct(d['difference'])} [{pct(d['ci'][0])}, {pct(d['ci'][1])}] |"
+    b = s1["flow_minus_mlp150k_at_best_k"]; o = s1["flow_minus_mlp20k_at_best_k"]
+    lines = [row(b, f"flow (k = {b['k_a']}) - MLP 150k (k = {b['k_b']}), each at its best k"),
+             row(o, f"flow (k = {o['k_a']}) - MLP 20k (k = {o['k_b']}), each at its best k (original gap)")]
+    lines += [row(d, f"flow - MLP 150k, both at k = {d['k_a']}") for d in s1["flow_minus_mlp150k_matching_k"]]
+    return ("| paired difference in success (dev, clean, by start) | difference [95% CI] |\n|---|---|\n" + "\n".join(lines)
+            + f"\n\n**Conclusion: {s1['conclusion']}.** " + gap_sentence(s1))
+
+
+def gap_sentence(s1):
+    closed, o, b = s1["share_of_original_gap_closed"], s1["flow_minus_mlp20k_at_best_k"], s1["flow_minus_mlp150k_at_best_k"]
+    if closed >= 0:
+        return (f"Training the MLP for 150,000 steps closed {pct(closed)} of the original best-k gap "
+                f"({pct(o['difference'])} -> {pct(b['difference'])}).")
+    return (f"Training the MLP for 150,000 steps closed none of the original best-k gap: it grew by {pct(-closed)} "
+            f"({pct(o['difference'])} -> {pct(b['difference'])}).")
+
+
+def stuck_table(a):
+    df = pd.DataFrame(a["step2"]["by_setting"])
+    head = "| policy | noise (px) | " + " | ".join(f"k = {k}" for k in [1, 2, 4, 8, 16]) + " |\n|---|---|" + "---|" * 5 + "\n"
+    lines = []
+    for policy in ["mlp150k", "flow", "nn"]:
+        for noise in [0, 5]:
+            g = df[(df.policy == policy) & (df.noise == noise)].set_index("k")
+            cells = " | ".join(f"{pct(g.loc[k, 'stuck_share'])} (success {pct(g.loc[k, 'success'])})" for k in [1, 2, 4, 8, 16])
+            lines.append(f"| {V21_NAMES[policy]} | {noise} | {cells} |")
+    return head + "\n".join(lines)
+
+
+def heldout_table(a):
+    names = {"flow": "flow", "model": "MLP 20k", "nn": "nearest neighbour"}
+    lines = [f"| {names[d['a']]} (k = {d['k_a']}) - {names[d['b']]} (k = {d['k_b']}) | {pct(d['difference'])} "
+             f"[{pct(d['ci'][0])}, {pct(d['ci'][1])}] |" for d in a["step3"]["heldout_paired_differences"]]
+    return ("| v2 held-out paired difference in success (500 starts, from saved rows) | difference [95% CI] |\n|---|---|\n"
+            + "\n".join(lines))
+
+
+def main_v21():
+    a = read("results/v21/analysis.json")
+    figure_v21(a["step1"]["table"])
+    fill_all([("v21step1", step1_table(a)), ("v21compact", step1_compact(a)), ("v21paired", paired_table(a)),
+              ("v21stuck", stuck_table(a)), ("v21heldout", heldout_table(a))])
+    print("v2.1 tables and figure updated")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gif", action="store_true")
     ap.add_argument("--v2", action="store_true")
+    ap.add_argument("--v21", action="store_true")
     args = ap.parse_args()
+    if args.v21:
+        return main_v21()
     if args.v2:
         return main_v2()
     summary = pd.read_csv(ROOT / "results/summary.csv")
@@ -361,13 +503,9 @@ def main():
         from replan.evaluate import load_rows
         info = gif(load_rows("results/experiment"))
         (ROOT / "results/figures/gif_example.json").write_text(json.dumps(info, indent=2, default=float))
-    readme = ROOT / "README.md"
-    text = readme.read_text()
-    for name, content in [("results", results_table(summary)), ("decision", decision_table(decision)),
-                          ("baselines", baselines_table()), ("final", final_table(summary)),
-                          ("thirds", thirds_table()), ("data", data_table())]:
-        text = fill(text, name, content)
-    readme.write_text(text)
+    fill_all([("results", results_table(summary)), ("decision", decision_table(decision)),
+              ("baselines", baselines_table()), ("final", final_table(summary)),
+              ("thirds", thirds_table()), ("data", data_table())])
     print("README tables and figure updated")
 
 
