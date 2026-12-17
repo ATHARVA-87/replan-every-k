@@ -32,7 +32,7 @@
     "max_rigid_deviation_px": 4.148709444962151e-05
   },
   "meta": {
-    "git_commit": "1efce00710f094f184303d74f537c1ed4e61cd99-dirty",
+    "git_commit": "f67fada438dbed9a842f6d7b9c6ef89b61e0c29a-dirty",
     "packages": {
       "torch": "2.6.0+cu124",
       "numpy": "1.26.4",
