@@ -38,3 +38,10 @@ no prediction recorded
 - **Tuning attempt 2** (Claude): 20,000 -> 60,000 steps (only change): mean success 0.0558, max coverage 0.4320. No better than attempt 0; rejected.
 - **Final policy** (Claude): attempt 0 (20,000 steps, as specified); its checkpoints were kept and restored, so the experiment uses exactly the models evaluated in tuning. Third tuning attempt not used: shorter and longer training both failed to help, and no remaining single change had a clear reason to.
 - **Checkpoints in git** (Claude): the three final checkpoints (about 2.2 MB each) are committed, because GPU training is not guaranteed bit-identical and the final test must use these exact models.
+
+## Experiment and decision
+
+- **Parallel evaluation** (Claude): 14 worker processes, one torch thread each; each setting saved as its own CSV on completion; 45 settings took 4 min 23 s.
+- **Main metric** (rule): success stays the main metric, because not every success rate is below 10% (clean k = 4 and k = 8 are above).
+- **Ties in the decision rule** (Claude): if two k have the same mean, the smaller k counts as best; did not occur.
+- **Floor effect** (Claude, observation): with 5 and 10 px noise every success rate is at or below 6.4%, so a fixed 5-point margin admits almost every k and the rule picks k = 16. The README reports this as a limit of the fixed margin; the rule itself was not changed after seeing results.
