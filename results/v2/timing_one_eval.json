@@ -1,0 +1,26 @@
+{
+  "note": "one setting (300 dev starts, k = 1, clean), one process, one torch thread",
+  "runs": {
+    "flow": {
+      "k": 1,
+      "noise": 0,
+      "episodes": 300,
+      "seconds": 133.1,
+      "steps": 82732
+    },
+    "model": {
+      "k": 1,
+      "noise": 0,
+      "episodes": 300,
+      "seconds": 48.7,
+      "steps": 89746
+    },
+    "nn": {
+      "k": 1,
+      "noise": 0,
+      "episodes": 300,
+      "seconds": 125.9,
+      "steps": 81392
+    }
+  }
+}

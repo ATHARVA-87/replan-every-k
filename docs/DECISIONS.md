@@ -134,3 +134,19 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
   Result: mean success 0.2147, mean max coverage 0.7713 (k = 2: 0.2822; k = 4: 0.2811, coverage 0.8068). Kept: the final flow policy is attempt 2 (150,000 steps). Validation flow loss rose (about 0.088 -> 0.100) while success rose, the same mismatch v1 saw for the MLP.
 - **Training-length fairness** (Claude, a limit): flow trains 150,000 steps, the MLP 20,000. The MLP was tried at 60,000 in v1 (no gain: 0.0558 vs 0.0633) but never at 150,000, so part of the gap may be training length. Reported in the README.
 - **Flow checkpoints in git** (Claude): the three final flow checkpoints are committed, as for the MLP; tuning copies stay ignored.
+
+## v2 step 3: experiment (results/v2/experiment, summary.csv, decision.json)
+
+- **Timing** (Claude): estimated 12-15 min from one timed evaluation per policy (results/v2/timing_one_eval.json); the 105 settings took 1,123 s (18.7 min; results/v2/timings.json). The estimate was too low.
+- **MLP consistency** (Claude): the v2 MLP rows are identical to v1's 13,500 rows, so the v2 code changes did not alter the v1 policy's behaviour.
+- **Main policy** (rule): flow - MLP success over all 15 settings = +7.0 points [6.4, 7.7]: interval above 0, so flow replaces the MLP as main policy.
+- **Primary rule** (rule): "no decision" for flow and MLP at every noise level (best success below 30%). Nearest neighbour passes the gate only with noise (5 px: best 43.3%; 10 px: 33.3%).
+
+## v2 step 4: self-review
+
+- **Leakage / seeds**: v2 tuning and experiment use dev seeds 0-299 only; no final start used before the tag. Flow and MLP share the same training-only scaling (identical normaliser in both checkpoints).
+- **Provenance**: experiment CSVs record `88f4613-dirty`; the only change was report.py (write-up code). Evaluation code identical.
+- **Surprise checked: nearest neighbour does better with noise** (clean k = 1: 17.0%; 5 px: 41.7%). Hypothesis tested before accepting it (results/v2/nn_noise_check.json, 60 dev starts, k = 1): clean, 46 of 49 nearest-neighbour failures are "stuck" (pusher moves < 5 px in total over the last 50 steps); with 5 px noise only 4 are, and successes double (11 -> 23). Flow is never stuck (it samples fresh noise every plan). So noise acts as random exploration that un-sticks a deterministic lookup policy; it is not a bug, and nearest neighbour's noisy success must not be read as robustness to noise.
+- **Averaging**: no experiment here isolates mode averaging. Evidence against it being the whole story: the MLP fails at k = 1 even on 5 memorised demos, through closed-loop feedback (bug check A); and flow's success depended strongly on training length (0.8% -> 21.5%). The write-up must not name averaging as the cause.
+- **Fairness**: flow 150,000 training steps vs MLP 20,000 (MLP never tried at 150,000).
+- Nothing found needed a rerun.

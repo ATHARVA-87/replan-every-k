@@ -191,10 +191,135 @@ def gif(rows, path="results/figures/k1_vs_k16.gif"):
             "k1": panels[1][0], "k16": panels[16][0]}
 
 
+# ---------- v2 ----------
+
+POLICY_COLORS = {"model": "#257de0", "flow": "#f47230", "nn": "#00b894"}   # first three categorical slots
+POLICY_MARKERS = {"model": "o", "flow": "s", "nn": "^"}
+POLICY_NAMES = {"model": "MLP", "flow": "flow", "nn": "nearest neighbour"}
+
+
+def figure_v2(summary, path="results/v2/figures/policies_vs_k.png"):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    noises = sorted(summary.noise.unique())
+    fig, axes = plt.subplots(2, len(noises), figsize=(10, 6), dpi=150, sharex=True, sharey="row")
+    for col, noise in enumerate(noises):
+        for row, (metric, scale, label) in enumerate([("success", 100, "success rate (%)"),
+                                                      ("max_coverage", 1, "mean max coverage")]):
+            ax = axes[row, col]
+            for policy in ["model", "flow", "nn"]:
+                s = summary[(summary.policy == policy) & (summary.noise == noise)].sort_values("k")
+                y = scale * s[metric].to_numpy()
+                err = scale * np.vstack([s[metric] - s[f"{metric}_ci_low"], s[f"{metric}_ci_high"] - s[metric]])
+                ax.errorbar(s.k, y, yerr=err, color=POLICY_COLORS[policy], marker=POLICY_MARKERS[policy],
+                            markersize=6, linewidth=2, capsize=3, elinewidth=1.1, label=POLICY_NAMES[policy])
+            ax.set_xscale("log", base=2)
+            ax.set_xticks([1, 2, 4, 8, 16], ["1", "2", "4", "8", "16"])
+            ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
+            for side in ["top", "right"]:
+                ax.spines[side].set_visible(False)
+            if row == 0:
+                ax.set_title(f"noise {noise} px", fontsize=10)
+                ax.set_ylim(bottom=0)
+            else:
+                ax.set_xlabel("k (actions executed before re-planning)")
+            if col == 0:
+                ax.set_ylabel(label)
+    axes[0, 0].legend(frameon=False, fontsize=9)
+    fig.suptitle("v2, dev starts: 300 starts x 3 training seeds (nearest neighbour: 1), 95% bootstrap intervals over starts",
+                 fontsize=9, color="#666666", x=0.01, ha="left")
+    fig.tight_layout()
+    out = ROOT / path
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out)
+    plt.close(fig)
+
+
+def results_table_v2(summary):
+    head = ("| policy | noise (px) | k | success [95% CI] | per seed | max coverage [95% CI] | plans / 100 steps | network passes / 100 steps |\n"
+            "|---|---|---|---|---|---|---|---|\n")
+    lines = []
+    for _, r in summary.sort_values(["policy", "noise", "k"]).iterrows():
+        seeds = [c for c in summary.columns if c.startswith("success_seed") and not pd.isna(r[c])]
+        lines.append(f"| {POLICY_NAMES[r.policy]} | {r.noise} | {r.k} | {pct(r.success)} [{pct(r.success_ci_low)}, {pct(r.success_ci_high)}] "
+                     f"| {' / '.join(pct(r[c]) for c in seeds)} | {r.max_coverage:.3f} [{r.max_coverage_ci_low:.3f}, {r.max_coverage_ci_high:.3f}] "
+                     f"| {r.plans_per_100_steps:.1f} | {r.network_passes_per_100_steps:.0f} |")
+    return head + "\n".join(lines)
+
+
+def decision_table_v2(decision):
+    head = ("| policy | noise (px) | primary (success, 5 points, only if best >= 30%) | secondary (max coverage, within 0.05) | secondary: best - chosen [95% CI] |\n"
+            "|---|---|---|---|---|\n")
+    lines = []
+    for policy in ["model", "flow", "nn"]:
+        for noise, d in decision["by_policy"][policy].items():
+            p, s = d["primary"], d["secondary"]
+            if p.get("decision") == "no decision":
+                prim = f"no decision ({p['reason']})"
+            else:
+                prim = (f"k = {p['chosen_k']} (best k = {p['best_k']}, {pct(p['best_value'])}; gap {pct(p['difference'])} "
+                        f"[{pct(p['difference_ci'][0])}, {pct(p['difference_ci'][1])}], "
+                        f"{'established' if p['established'] else 'not established'})")
+            lo, hi = s["difference_ci"]
+            lines.append(f"| {POLICY_NAMES[policy]} | {noise} | {prim} | k = {s['chosen_k']} (best k = {s['best_k']}, {s['best_value']:.3f}) "
+                         f"| {s['difference']:.3f} [{lo:.3f}, {hi:.3f}]{'' if s['established'] else ', not established'} |")
+    return head + "\n".join(lines)
+
+
+def comparison_table_v2(decision):
+    head = "| comparison (dev, all 15 settings, paired by start) | difference [95% CI] |\n|---|---|\n"
+    lines = []
+    for key, label, fmt in [("flow_vs_mlp_success", "flow - MLP, success", pct),
+                            ("flow_vs_mlp_max_coverage", "flow - MLP, max coverage", lambda x: f"{x:.3f}"),
+                            ("flow_vs_nn_success", "flow - nearest neighbour, success", pct),
+                            ("mlp_vs_nn_success", "MLP - nearest neighbour, success", pct)]:
+        d = decision[key]
+        lines.append(f"| {label} | {fmt(d['difference'])} [{fmt(d['ci'][0])}, {fmt(d['ci'][1])}] |")
+    verdict = "yes" if decision["flow_vs_mlp_success"]["flow_replaces_mlp"] else "no"
+    return head + "\n".join(lines) + f"\n\nFlow replaces the MLP as main policy (interval above 0): **{verdict}**."
+
+
+def final_table_v2(summary):
+    from replan.evaluate import load_rows
+    from replan.stats import bootstrap_ci, matrix, resample_index
+    if not (ROOT / "results/v2/final").exists():
+        return "_v2 final test not run yet._"
+    rows = load_rows("results/v2/final")
+    cfg = load_config()["experiment"]
+    idx = resample_index(rows.env_seed.nunique(), cfg["bootstrap"], cfg["bootstrap_seed"])
+    head = ("| policy | k | dev success | final success (500 starts) [95% CI] | dev max coverage | final max coverage |\n"
+            "|---|---|---|---|---|---|\n")
+    lines = []
+    for (policy, k), g in rows.groupby(["policy", "k"]):
+        m, _ = matrix(g, "success")
+        lo, hi = bootstrap_ci(m.mean(1), idx)
+        dev = summary[(summary.policy == policy) & (summary.noise == 0) & (summary.k == k)].iloc[0]
+        lines.append(f"| {POLICY_NAMES[policy]} | {k} | {pct(dev.success)} | {pct(m.mean())} [{pct(lo)}, {pct(hi)}] "
+                     f"| {dev.max_coverage:.3f} | {g.max_coverage.mean():.3f} |")
+    return head + "\n".join(lines)
+
+
+def main_v2():
+    summary = pd.read_csv(ROOT / "results/v2/summary.csv")
+    decision = read("results/v2/decision.json")
+    figure_v2(summary)
+    readme = ROOT / "README.md"
+    text = readme.read_text()
+    for name, content in [("v2results", results_table_v2(summary)), ("v2decision", decision_table_v2(decision)),
+                          ("v2compare", comparison_table_v2(decision)), ("v2final", final_table_v2(summary))]:
+        text = fill(text, name, content)
+    readme.write_text(text)
+    print("v2 README tables and figure updated")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gif", action="store_true")
+    ap.add_argument("--v2", action="store_true")
     args = ap.parse_args()
+    if args.v2:
+        return main_v2()
     summary = pd.read_csv(ROOT / "results/summary.csv")
     decision = read("results/decision.json")
     figure(summary)

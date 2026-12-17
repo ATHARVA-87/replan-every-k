@@ -1,0 +1,495 @@
+{
+  "rules": {
+    "primary": "5-point success rule only if best success >= 0.3",
+    "secondary": "largest k within 0.05 of the best mean max coverage"
+  },
+  "by_policy": {
+    "flow": {
+      "0": {
+        "primary": {
+          "decision": "no decision",
+          "reason": "best success 0.282 is below 0.3",
+          "max_coverage_by_k": {
+            "1": 0.7250684314032222,
+            "2": 0.7731757083186667,
+            "4": 0.8067809000098888,
+            "8": 0.8063085999431111,
+            "16": 0.7452692960448889
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 4,
+          "chosen_k": 8,
+          "best_value": 0.8067809000098888,
+          "chosen_value": 0.8063085999431111,
+          "difference": 0.00047230006677777915,
+          "difference_ci": [
+            -0.01765768280932777,
+            0.019581385727941665
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.7250684314032222,
+            "2": 0.7731757083186667,
+            "4": 0.8067809000098888,
+            "8": 0.8063085999431111,
+            "16": 0.7452692960448889
+          }
+        }
+      },
+      "5": {
+        "primary": {
+          "decision": "no decision",
+          "reason": "best success 0.119 is below 0.3",
+          "max_coverage_by_k": {
+            "1": 0.679752040497,
+            "2": 0.7430960465028889,
+            "4": 0.7761994556516667,
+            "8": 0.7298140497592224,
+            "16": 0.6611924786774445
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 4,
+          "chosen_k": 8,
+          "best_value": 0.7761994556516667,
+          "chosen_value": 0.7298140497592224,
+          "difference": 0.04638540589244445,
+          "difference_ci": [
+            0.02775988570773056,
+            0.0652902225424
+          ],
+          "established": false,
+          "values_by_k": {
+            "1": 0.679752040497,
+            "2": 0.7430960465028889,
+            "4": 0.7761994556516667,
+            "8": 0.7298140497592224,
+            "16": 0.6611924786774445
+          }
+        }
+      },
+      "10": {
+        "primary": {
+          "decision": "no decision",
+          "reason": "best success 0.016 is below 0.3",
+          "max_coverage_by_k": {
+            "1": 0.4414544141041111,
+            "2": 0.5135345308174445,
+            "4": 0.5637396782374444,
+            "8": 0.5836494811902223,
+            "16": 0.5177966236378889
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 8,
+          "chosen_k": 8,
+          "best_value": 0.5836494811902223,
+          "chosen_value": 0.5836494811902223,
+          "difference": 0.0,
+          "difference_ci": [
+            0.0,
+            0.0
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.4414544141041111,
+            "2": 0.5135345308174445,
+            "4": 0.5637396782374444,
+            "8": 0.5836494811902223,
+            "16": 0.5177966236378889
+          }
+        }
+      }
+    },
+    "model": {
+      "0": {
+        "primary": {
+          "decision": "no decision",
+          "reason": "best success 0.114 is below 0.3",
+          "max_coverage_by_k": {
+            "1": 0.25402423343755554,
+            "2": 0.38365745330055556,
+            "4": 0.5103377373127779,
+            "8": 0.5820142040311111,
+            "16": 0.5401550043058888
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 8,
+          "chosen_k": 16,
+          "best_value": 0.5820142040311111,
+          "chosen_value": 0.5401550043058888,
+          "difference": 0.04185919972522222,
+          "difference_ci": [
+            0.014561643243025,
+            0.06870141473793334
+          ],
+          "established": false,
+          "values_by_k": {
+            "1": 0.25402423343755554,
+            "2": 0.38365745330055556,
+            "4": 0.5103377373127779,
+            "8": 0.5820142040311111,
+            "16": 0.5401550043058888
+          }
+        }
+      },
+      "5": {
+        "primary": {
+          "decision": "no decision",
+          "reason": "best success 0.064 is below 0.3",
+          "max_coverage_by_k": {
+            "1": 0.26069863418666667,
+            "2": 0.49904766360677777,
+            "4": 0.5978147433665556,
+            "8": 0.6070998073102222,
+            "16": 0.5137099667415556
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 8,
+          "chosen_k": 8,
+          "best_value": 0.6070998073102222,
+          "chosen_value": 0.6070998073102222,
+          "difference": 0.0,
+          "difference_ci": [
+            0.0,
+            0.0
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.26069863418666667,
+            "2": 0.49904766360677777,
+            "4": 0.5978147433665556,
+            "8": 0.6070998073102222,
+            "16": 0.5137099667415556
+          }
+        }
+      },
+      "10": {
+        "primary": {
+          "decision": "no decision",
+          "reason": "best success 0.016 is below 0.3",
+          "max_coverage_by_k": {
+            "1": 0.23288001399344446,
+            "2": 0.4066286827633333,
+            "4": 0.5096493037778889,
+            "8": 0.5116342790918889,
+            "16": 0.443917179228
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 8,
+          "chosen_k": 8,
+          "best_value": 0.5116342790918889,
+          "chosen_value": 0.5116342790918889,
+          "difference": 0.0,
+          "difference_ci": [
+            0.0,
+            0.0
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.23288001399344446,
+            "2": 0.4066286827633333,
+            "4": 0.5096493037778889,
+            "8": 0.5116342790918889,
+            "16": 0.443917179228
+          }
+        }
+      }
+    },
+    "nn": {
+      "0": {
+        "primary": {
+          "decision": "no decision",
+          "reason": "best success 0.297 is below 0.3",
+          "max_coverage_by_k": {
+            "1": 0.457892928345,
+            "2": 0.4485952878776666,
+            "4": 0.4819583936986666,
+            "8": 0.5865289100513333,
+            "16": 0.7121560942486667
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 16,
+          "chosen_k": 16,
+          "best_value": 0.7121560942486667,
+          "chosen_value": 0.7121560942486667,
+          "difference": 0.0,
+          "difference_ci": [
+            0.0,
+            0.0
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.457892928345,
+            "2": 0.4485952878776666,
+            "4": 0.4819583936986666,
+            "8": 0.5865289100513333,
+            "16": 0.7121560942486667
+          }
+        }
+      },
+      "5": {
+        "primary": {
+          "metric": "success",
+          "margin": 0.05,
+          "best_k": 16,
+          "chosen_k": 16,
+          "best_value": 0.43333333333333335,
+          "chosen_value": 0.43333333333333335,
+          "difference": 0.0,
+          "difference_ci": [
+            0.0,
+            0.0
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.4166666666666667,
+            "2": 0.36666666666666664,
+            "4": 0.3933333333333333,
+            "8": 0.4166666666666667,
+            "16": 0.43333333333333335
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 16,
+          "chosen_k": 16,
+          "best_value": 0.7737855455366667,
+          "chosen_value": 0.7737855455366667,
+          "difference": 0.0,
+          "difference_ci": [
+            0.0,
+            0.0
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.5573014228823333,
+            "2": 0.5621376671376667,
+            "4": 0.5867788193266666,
+            "8": 0.6534669084179999,
+            "16": 0.7737855455366667
+          }
+        }
+      },
+      "10": {
+        "primary": {
+          "metric": "success",
+          "margin": 0.05,
+          "best_k": 8,
+          "chosen_k": 16,
+          "best_value": 0.3333333333333333,
+          "chosen_value": 0.31,
+          "difference": 0.023333333333333334,
+          "difference_ci": [
+            -0.05,
+            0.09333333333333334
+          ],
+          "established": false,
+          "values_by_k": {
+            "1": 0.31333333333333335,
+            "2": 0.2733333333333333,
+            "4": 0.24666666666666667,
+            "8": 0.3333333333333333,
+            "16": 0.31
+          }
+        },
+        "secondary": {
+          "label": "secondary",
+          "metric": "max_coverage",
+          "margin": 0.05,
+          "best_k": 16,
+          "chosen_k": 16,
+          "best_value": 0.7637760818573334,
+          "chosen_value": 0.7637760818573334,
+          "difference": 0.0,
+          "difference_ci": [
+            0.0,
+            0.0
+          ],
+          "established": true,
+          "values_by_k": {
+            "1": 0.6171878652803333,
+            "2": 0.6120997257573333,
+            "4": 0.5919419844530001,
+            "8": 0.654029925906,
+            "16": 0.7637760818573334
+          }
+        }
+      }
+    }
+  },
+  "flow_vs_mlp_success": {
+    "a": "flow",
+    "b": "model",
+    "metric": "success",
+    "difference": 0.0702962962962963,
+    "ci": [
+      0.06370370370370369,
+      0.0771111111111111
+    ],
+    "settings": "all k and noise levels, dev starts",
+    "flow_replaces_mlp": true
+  },
+  "flow_vs_mlp_max_coverage": {
+    "a": "flow",
+    "b": "model",
+    "metric": "max_coverage",
+    "difference": 0.2142375218893926,
+    "ci": [
+      0.2031832652108302,
+      0.22570850648764207
+    ],
+    "settings": "all k and noise levels, dev starts"
+  },
+  "flow_vs_nn_success": {
+    "a": "flow",
+    "b": "nn",
+    "metric": "success",
+    "difference": -0.20444444444444443,
+    "ci": [
+      -0.22866851851851852,
+      -0.18081481481481482
+    ],
+    "settings": "all k and noise levels, dev starts"
+  },
+  "mlp_vs_nn_success": {
+    "a": "model",
+    "b": "nn",
+    "metric": "success",
+    "difference": -0.27474074074074073,
+    "ci": [
+      -0.29911296296296297,
+      -0.2505166666666667
+    ],
+    "settings": "all k and noise levels, dev starts"
+  },
+  "best_dev_k_clean": {
+    "flow": 2,
+    "model": 8,
+    "nn": 16
+  },
+  "n_starts": 300,
+  "meta": {
+    "git_commit": "88f4613970221a1327e92527b0cfb9a4096d9dee-dirty",
+    "packages": {
+      "torch": "2.6.0+cu124",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "21.0.0",
+      "scipy": "1.16.0",
+      "matplotlib": "3.10.6",
+      "pyyaml": "6.0.3",
+      "gymnasium": "1.4.0",
+      "gym-pusht": "0.1.8",
+      "pymunk": "6.11.1",
+      "shapely": "2.2.0",
+      "huggingface_hub": "0.36.2",
+      "pytest": "9.1.1"
+    },
+    "config": {
+      "data": {
+        "repo_id": "lerobot/pusht_keypoints",
+        "revision": "ace8c161a68bc025c21a5f29f85b86a9a2c5e64b",
+        "dir": "data/pusht_keypoints",
+        "split_file": "data/split.json",
+        "expected_episodes": 206,
+        "expected_frames": 25650,
+        "fps": 10,
+        "n_train": 186,
+        "n_val": 20,
+        "split_seed": 0
+      },
+      "policy": {
+        "n_obs": 2,
+        "horizon": 16,
+        "hidden": 512,
+        "layers": 3
+      },
+      "train": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "steps": 20000,
+        "batch_size": 256,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "out_dir": "results/checkpoints"
+      },
+      "flow": {
+        "euler_steps": 10,
+        "out_dir": "results/v2/checkpoints",
+        "train": {
+          "steps": 150000,
+          "batch_size": 256,
+          "lr": 0.001,
+          "weight_decay": 0.01
+        }
+      },
+      "eval": {
+        "dev_seeds": [
+          0,
+          300
+        ],
+        "final_seeds": [
+          20000,
+          20500
+        ],
+        "retired_final_seeds": [
+          10000,
+          10500
+        ],
+        "max_steps": 300,
+        "success_coverage": 0.95
+      },
+      "experiment": {
+        "ks": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "noise_stds": [
+          0,
+          5,
+          10
+        ],
+        "margin": 0.05,
+        "min_best_success": 0.3,
+        "coverage_margin": 0.05,
+        "bootstrap": 10000,
+        "bootstrap_seed": 0
+      }
+    }
+  }
+}

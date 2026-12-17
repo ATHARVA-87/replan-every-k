@@ -1,0 +1,5 @@
+{
+  "note": "Wall-clock times copied from the command logs (16-core CPU, 14 worker processes; RTX 4050 Laptop GPU for training).",
+  "experiment_105_settings_seconds": 1123,
+  "estimate_before_running_minutes": [12, 15]
+}
