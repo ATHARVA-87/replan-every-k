@@ -7,7 +7,7 @@
 - **Secondary rule (coverage):** flow should re-plan every k = 8. That gives success 21.0% and mean max coverage 0.806, with 87.3% fewer plans than k = 1. k = 8 was chosen on development starts and not tested on held-out starts.
 - **Flow beats the MLP with equal training steps:** +19.2 points [15.7, 22.8] at each policy's best k. Training the MLP 7.5× longer made it worse.
 - **Nearest neighbour, which copies the closest demonstration, had the highest held-out success:** 29.8% at k = 16, against flow's 24.5% at k = 2. Flow minus nearest neighbour is −5.3 points [−10.0, −0.8].
-- **Noise lowers success for the learned policies.** It raises it for nearest neighbour, mainly by breaking the loops where it gets stuck (see [docs/v21.md](docs/v21.md)).
+- **Noise lowers success for the learned policies and raises it for nearest neighbour.** That gain is consistent with noise breaking the loops where it gets stuck: its stuck share at k = 1 falls from 81.3% to 13.0%. It is not shown to be the cause. As a counterexample, for the 150,000-step MLP at k = 1, noise cut the stuck share from 56.7% to 0.9%, yet its success stayed below 1% (0.8% → 0.3%) (see [docs/v21.md](docs/v21.md)).
 
 ![clean sensing: success and coverage against k](results/v21/figures/clean_policies_vs_k.png)
 
