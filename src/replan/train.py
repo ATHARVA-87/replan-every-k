@@ -108,6 +108,7 @@ def main():
     ap.add_argument("--overfit", type=int, default=0, help="train on this many episodes only (sanity check)")
     ap.add_argument("--steps", type=int)
     ap.add_argument("--kind", choices=["mlp", "flow"], default="mlp")
+    ap.add_argument("--variant", choices=["mlp150k"], help="v2.1: MLP trained with flow's v2 schedule")
     args = ap.parse_args()
     cfg = load_config()
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -116,6 +117,8 @@ def main():
     train_eps, val_eps = select(episodes, split["train"]), select(episodes, split["val"])
     flow = args.kind == "flow"
     tcfg = cfg["flow"]["train"] if flow else cfg["train"]
+    if args.variant:
+        tcfg = cfg[args.variant]["train"]
     steps = args.steps or tcfg["steps"]
 
     if args.overfit:
@@ -128,12 +131,16 @@ def main():
         return
 
     out_dir = cfg["flow"]["out_dir"] if flow else cfg["train"]["out_dir"]
+    if args.variant:
+        out_dir = cfg[args.variant]["out_dir"]
     for seed in args.seeds if args.seeds is not None else cfg["train"]["seeds"]:
         t0 = time.time()
         model, norm, log = train(cfg, seed, train_eps, val_eps, steps, device, kind=args.kind, tcfg=tcfg)
-        name = f"flow_seed{seed}" if flow else f"seed{seed}"
+        name = f"flow_seed{seed}" if flow else (f"{args.variant}_seed{seed}" if args.variant else f"seed{seed}")
         save_checkpoint(ROOT / out_dir / f"{name}.pt", model, norm, cfg["policy"])
-        write_json(f"results/v2/train/{name}.json" if flow else f"results/train/{name}.json", {
+        log_path = (f"results/v2/train/{name}.json" if flow else
+                    f"results/v21/train/{name}.json" if args.variant else f"results/train/{name}.json")
+        write_json(log_path, {
             "seed": seed, "steps": steps, "device": device, "minutes": (time.time() - t0) / 60,
             "parameters": sum(p.numel() for p in model.parameters()),
             "n_train_episodes": len(train_eps), "n_val_episodes": len(val_eps), "train_cfg": tcfg,

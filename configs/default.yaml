@@ -35,6 +35,14 @@ flow:                          # v2 flow-matching policy; same inputs and hidden
     lr: 1.0e-3
     weight_decay: 0.01
 
+mlp150k:                       # v2.1 fairness control: the MLP with flow's v2 training schedule
+  out_dir: results/v21/checkpoints
+  train:
+    steps: 150000
+    batch_size: 256
+    lr: 1.0e-3
+    weight_decay: 0.01
+
 eval:
   dev_seeds: [0, 300]          # range: 0..299
   final_seeds: [20000, 20500]  # v2 final test: 20000..20499, only with --final

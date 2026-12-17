@@ -92,3 +92,11 @@ def test_noise_moves_keypoints_only_and_is_shared():
     assert np.allclose(shift, shift[0])                           # one (dx, dy) for all 8 corners
     assert np.allclose((b[2:] - obs[2:]), 2 * (a[2:] - obs[2:]))  # same draw, scaled by the std
     assert not np.array_equal(add_noise(obs, 3, 8, 5), a)         # a different step gets new noise
+
+
+def test_last50_motion_measures_pusher_movement(env):
+    still = run_episode(env, hold_still_policy(), env_seed=0, k=1)
+    assert still["last50_motion_px"] < 1e-6                       # holding still: no movement
+    rng = np.random.default_rng(0)
+    moving = run_episode(env, lambda p, o, s=0: rng.uniform(0, 512, (16, 2)), env_seed=0, k=1)
+    assert moving["last50_motion_px"] > 100                       # random targets: lots of movement

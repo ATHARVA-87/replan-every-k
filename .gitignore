@@ -10,3 +10,4 @@ __pycache__/
 *.pt
 !results/checkpoints/*.pt
 !results/v2/checkpoints/flow_seed*.pt
+!results/v21/checkpoints/mlp150k_seed*.pt

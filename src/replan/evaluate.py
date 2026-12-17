@@ -69,6 +69,9 @@ def policy_factory(name, train_seed, cfg):
     if name == "model":
         p = pol.load_policy(Path(cfg["train"]["out_dir"]) / f"seed{train_seed}.pt")
         return lambda s: p
+    if name == "mlp150k":
+        p = pol.load_policy(Path(cfg["mlp150k"]["out_dir"]) / f"mlp150k_seed{train_seed}.pt")
+        return lambda s: p
     if name == "flow":
         model, norm, _ = pol.load_flow(Path(cfg["flow"]["out_dir"]) / f"flow_seed{train_seed}.pt")
         return lambda s: pol.FlowPolicy(model, norm, train_seed, s, cfg["flow"]["euler_steps"])
@@ -164,6 +167,13 @@ def v2_experiment(cfg):
     return run_grid(settings, seed_list(cfg, "dev"), "results/v2/experiment", cfg)
 
 
+def v21_experiment(cfg):
+    """v2.1: 150,000-step MLP, flow and nearest neighbour, all k, noise 0 and 5 px, dev starts only.
+    Flow and nearest neighbour repeat v2 settings to record pusher motion; all other columns must match v2."""
+    settings = sum((v2_settings(p, cfg, noises=[0, 5]) for p in ["mlp150k", "flow", "nn"]), [])
+    return run_grid(settings, seed_list(cfg, "dev"), "results/v21/experiment", cfg)
+
+
 def v2_final(cfg):
     """Run once after tagging v2.0: clean sensing, each policy at k = 1 and at its best development k."""
     best = json.loads((ROOT / "results/v2/decision.json").read_text())["best_dev_k_clean"]
@@ -183,7 +193,7 @@ def final_test(cfg):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run", choices=["baselines", "tuning", "experiment", "final",
-                                    "v2tuning", "v2experiment", "v2final"])
+                                    "v2tuning", "v2experiment", "v2final", "v21experiment"])
     ap.add_argument("--final", action="store_true", help="allow the final-test starts")
     ap.add_argument("--tag", default="attempt0", help="name of the tuning attempt")
     args = ap.parse_args()
@@ -192,6 +202,8 @@ def main():
         tuning(cfg, args.tag)
     elif args.run == "v2tuning":
         v2_tuning(cfg, args.tag)
+    elif args.run == "v21experiment":
+        v21_experiment(cfg)
     elif args.run == "v2experiment":
         v2_experiment(cfg)
     elif args.run == "v2final":

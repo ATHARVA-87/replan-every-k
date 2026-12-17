@@ -62,6 +62,7 @@ def run_episode(env, policy, env_seed, k, noise_std=0.0, max_steps=300, record_f
     plan, used = None, 0
     calls, max_cov, success, steps = 0, 0.0, False, 0
     frames = [env.render()] if record_frames else None
+    pusher = [np.asarray(obs["agent_pos"], dtype=np.float64)]   # true pusher positions, for the v2.1 "stuck" measure
 
     for t in range(max_steps):
         seen = add_noise(flat_obs(obs), env_seed, t, noise_std)
@@ -76,6 +77,7 @@ def run_episode(env, policy, env_seed, k, noise_std=0.0, max_steps=300, record_f
 
         obs, _, terminated, truncated, info = env.step(action)
         steps = t + 1
+        pusher = (pusher + [np.asarray(obs["agent_pos"], dtype=np.float64)])[-51:]
         max_cov = max(max_cov, float(info["coverage"]))   # reward is NOT coverage; log coverage itself
         if record_frames:
             frames.append(env.render())
@@ -90,7 +92,9 @@ def run_episode(env, policy, env_seed, k, noise_std=0.0, max_steps=300, record_f
     row = {"env_seed": env_seed, "k": k, "noise": noise_std, "success": success,
            "max_coverage": round(max_cov, 10), "steps": steps, "model_calls": calls,
            "network_passes": calls * getattr(policy, "passes_per_plan", 0),
-           "init_block_dist": float(np.linalg.norm(block_xy - GOAL_XY))}
+           "init_block_dist": float(np.linalg.norm(block_xy - GOAL_XY)),
+           # v2.1: total pusher movement over the last 50 steps (fewer if the episode was shorter)
+           "last50_motion_px": round(float(np.linalg.norm(np.diff(np.array(pusher), axis=0), axis=1).sum()), 6)}
     return (row, frames) if record_frames else row
 
 
