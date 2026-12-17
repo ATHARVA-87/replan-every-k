@@ -150,3 +150,7 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
 - **Averaging**: no experiment here isolates mode averaging. Evidence against it being the whole story: the MLP fails at k = 1 even on 5 memorised demos, through closed-loop feedback (bug check A); and flow's success depended strongly on training length (0.8% -> 21.5%). The write-up must not name averaging as the cause.
 - **Fairness**: flow 150,000 training steps vs MLP 20,000 (MLP never tried at 150,000).
 - Nothing found needed a rerun.
+
+## v2 step 4: final test (results/v2/final, run once after tagging v2.0)
+
+- Starts 20000-20499, clean, each policy at k = 1 and at its best clean dev k (flow 2, MLP 8, nearest neighbour 16). Took 351 s. The CSVs record `9df0c76-dirty`: the only uncommitted change was report.py (write-up code); the evaluation code is the tagged v2.0.
