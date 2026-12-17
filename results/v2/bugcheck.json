@@ -1,0 +1,282 @@
+{
+  "episodes": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "train_steps": 15000,
+  "final_train_loss": 0.00022404851915780455,
+  "summary": {
+    "replay": {
+      "successes": 0,
+      "mean_max_coverage": 0.8940728867999999
+    },
+    "mlp_k1": {
+      "successes": 0,
+      "mean_max_coverage": 0.5172018513400001
+    },
+    "mlp_k16": {
+      "successes": 2,
+      "mean_max_coverage": 0.8102891760400001
+    }
+  },
+  "all_demos_replayed": {
+    "n": 206,
+    "n_above_0.95": 7,
+    "max_coverage_quantiles": {
+      "min": 0.8605,
+      "p10": 0.8751,
+      "median": 0.8969,
+      "p90": 0.9266,
+      "max": 0.9661
+    }
+  },
+  "per_episode": [
+    {
+      "episode": 0,
+      "replay": {
+        "success": false,
+        "max_coverage": 0.8898037871,
+        "steps": 161,
+        "recorded_length": 161
+      },
+      "offline": {
+        "first_action_px_mean": 2.0316118904980196,
+        "chunk_px_mean_masked": 2.112600453360369,
+        "chunk_px_max_masked": 17.62503391863254
+      },
+      "k1_state_drift_px": {
+        "t1": 1.23,
+        "t5": 3.35,
+        "t10": 4.66,
+        "t20": 5.75,
+        "t40": 4.04
+      },
+      "mlp_k1": {
+        "success": false,
+        "max_coverage": 0.825208735,
+        "steps": 300,
+        "model_calls": 300
+      },
+      "mlp_k16": {
+        "success": true,
+        "max_coverage": 0.954203098,
+        "steps": 160,
+        "model_calls": 10
+      }
+    },
+    {
+      "episode": 1,
+      "replay": {
+        "success": false,
+        "max_coverage": 0.9199308962,
+        "steps": 118,
+        "recorded_length": 118
+      },
+      "offline": {
+        "first_action_px_mean": 1.7325223585780773,
+        "chunk_px_mean_masked": 1.7731713474599542,
+        "chunk_px_max_masked": 17.71919859477462
+      },
+      "k1_state_drift_px": {
+        "t1": 2.16,
+        "t5": 0.26,
+        "t10": 4.84,
+        "t20": 37.24,
+        "t40": 62.66
+      },
+      "mlp_k1": {
+        "success": false,
+        "max_coverage": 0.3957626799,
+        "steps": 300,
+        "model_calls": 300
+      },
+      "mlp_k16": {
+        "success": true,
+        "max_coverage": 0.970732779,
+        "steps": 116,
+        "model_calls": 8
+      }
+    },
+    {
+      "episode": 2,
+      "replay": {
+        "success": false,
+        "max_coverage": 0.8890910372,
+        "steps": 141,
+        "recorded_length": 141
+      },
+      "offline": {
+        "first_action_px_mean": 2.341040174432085,
+        "chunk_px_mean_masked": 2.07104511361647,
+        "chunk_px_max_masked": 20.94796087564871
+      },
+      "k1_state_drift_px": {
+        "t1": 0.9,
+        "t5": 4.2,
+        "t10": 4.09,
+        "t20": 6.89,
+        "t40": 3.62
+      },
+      "mlp_k1": {
+        "success": false,
+        "max_coverage": 0.6886194011,
+        "steps": 300,
+        "model_calls": 300
+      },
+      "mlp_k16": {
+        "success": false,
+        "max_coverage": 0.7444550455,
+        "steps": 300,
+        "model_calls": 19
+      }
+    },
+    {
+      "episode": 3,
+      "replay": {
+        "success": false,
+        "max_coverage": 0.8933328399,
+        "steps": 159,
+        "recorded_length": 159
+      },
+      "offline": {
+        "first_action_px_mean": 2.58528580926133,
+        "chunk_px_mean_masked": 2.612127954558641,
+        "chunk_px_max_masked": 48.746434607115134
+      },
+      "k1_state_drift_px": {
+        "t1": 1.12,
+        "t5": 1.73,
+        "t10": 0.76,
+        "t20": 0.33,
+        "t40": 0.6
+      },
+      "mlp_k1": {
+        "success": false,
+        "max_coverage": 0.3574133932,
+        "steps": 300,
+        "model_calls": 300
+      },
+      "mlp_k16": {
+        "success": false,
+        "max_coverage": 0.7649152935,
+        "steps": 300,
+        "model_calls": 19
+      }
+    },
+    {
+      "episode": 4,
+      "replay": {
+        "success": false,
+        "max_coverage": 0.8782058736,
+        "steps": 159,
+        "recorded_length": 159
+      },
+      "offline": {
+        "first_action_px_mean": 3.201723417700504,
+        "chunk_px_mean_masked": 3.4185582664509404,
+        "chunk_px_max_masked": 44.636760133865096
+      },
+      "k1_state_drift_px": {
+        "t1": 1.13,
+        "t5": 25.04,
+        "t10": 42.01,
+        "t20": 28.19,
+        "t40": 15.04
+      },
+      "mlp_k1": {
+        "success": false,
+        "max_coverage": 0.3190050475,
+        "steps": 300,
+        "model_calls": 300
+      },
+      "mlp_k16": {
+        "success": false,
+        "max_coverage": 0.6171396642,
+        "steps": 300,
+        "model_calls": 19
+      }
+    }
+  ],
+  "meta": {
+    "git_commit": "fdb331498a537b5a7636d8430231300b41255747-dirty",
+    "packages": {
+      "torch": "2.6.0+cu124",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "21.0.0",
+      "scipy": "1.16.0",
+      "matplotlib": "3.10.6",
+      "pyyaml": "6.0.3",
+      "gymnasium": "1.4.0",
+      "gym-pusht": "0.1.8",
+      "pymunk": "6.11.1",
+      "shapely": "2.2.0",
+      "huggingface_hub": "0.36.2",
+      "pytest": "9.1.1"
+    },
+    "config": {
+      "data": {
+        "repo_id": "lerobot/pusht_keypoints",
+        "revision": "ace8c161a68bc025c21a5f29f85b86a9a2c5e64b",
+        "dir": "data/pusht_keypoints",
+        "split_file": "data/split.json",
+        "expected_episodes": 206,
+        "expected_frames": 25650,
+        "fps": 10,
+        "n_train": 186,
+        "n_val": 20,
+        "split_seed": 0
+      },
+      "policy": {
+        "n_obs": 2,
+        "horizon": 16,
+        "hidden": 512,
+        "layers": 3
+      },
+      "train": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "steps": 20000,
+        "batch_size": 256,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "out_dir": "results/checkpoints"
+      },
+      "eval": {
+        "dev_seeds": [
+          0,
+          300
+        ],
+        "final_seeds": [
+          10000,
+          10500
+        ],
+        "max_steps": 300,
+        "success_coverage": 0.95
+      },
+      "experiment": {
+        "ks": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "noise_stds": [
+          0,
+          5,
+          10
+        ],
+        "margin": 0.05,
+        "bootstrap": 10000,
+        "bootstrap_seed": 0
+      }
+    }
+  }
+}

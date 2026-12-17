@@ -161,6 +161,19 @@ def block_pose_from_keypoints(kp16):
     return (p[0] + p[1]) / 2, np.arctan2(d[1], d[0])
 
 
+def set_recorded_state(env, obs18, seed=0):
+    """Put the simulator exactly in a recorded state (pusher x, y + 16 keypoints). Returns the observation.
+    This is v1's replay code, moved into a function so the v2 bug check can reuse it unchanged."""
+    sim = env.unwrapped
+    env.reset(seed=seed)
+    pos, angle = block_pose_from_keypoints(np.asarray(obs18[2:], dtype=np.float64))
+    sim.block.angle = angle          # angle before position, so the position is not shifted
+    sim.block.position = pos.tolist()
+    sim.agent.position = np.asarray(obs18[:2], dtype=np.float64).tolist()
+    sim.space.step(sim.dt)
+    return sim.get_obs()
+
+
 def replay_errors(df):
     """Put the simulator in each episode's first recorded state, apply the recorded actions, and return
     the largest gap (px) between simulated and recorded observations per episode. A small gap shows the
@@ -174,12 +187,7 @@ def replay_errors(df):
         act = stack(g, ACTION)
         if not np.isfinite(obs[0]).all():
             continue                     # reported by check_finite
-        env.reset(seed=0)
-        pos, angle = block_pose_from_keypoints(obs[0, 2:])
-        sim.block.angle = angle          # angle before position, so the position is not shifted
-        sim.block.position = pos.tolist()
-        sim.agent.position = obs[0, :2].tolist()
-        sim.space.step(sim.dt)
+        set_recorded_state(env, obs[0])
         err = np.abs(flat_obs(sim.get_obs()) - obs[0]).max()
         for t in range(len(obs) - 1):
             if not np.isfinite(act[t]).all():

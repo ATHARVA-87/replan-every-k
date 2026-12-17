@@ -86,3 +86,11 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
 - **Step 3**: MLP, flow and nearest neighbour on the same starts for all k and noise levels. Count plans and network passes separately. Time one evaluation first and report the total estimate.
 - **Step 4**: self-review, freeze, tag `v2.0`, then run the final starts once with clean sensing: each policy at k = 1 and at its best development k.
 - **Step 5**: update README and walkthrough; v1 and v2 side by side, including what failed. Say averaging is the cause only if the evidence supports it. Do not push or publish.
+
+## v2 step 1: bug check (results/v2/bugcheck.json)
+
+- **Recorded starts** (Claude): v1's replay state-setting moved, unchanged, into `validate.set_recorded_state`; `run_episode` takes an optional `start_obs`. v1 tests and validator still pass.
+- **Overfit model** (Claude): same 5 training episodes and 15,000 steps as v1's overfit check; saved to results/v2/checkpoints/overfit5.pt and reused on reruns.
+- **Finding 1 (data)**: replaying the recorded actions never succeeds on these 5 starts (mean max coverage 0.894). Over all 206 demos only 7 exceed 0.95 coverage (median 0.897); the dataset's own `next.success` is False in every frame. The success threshold lies above what almost all demonstrations reach.
+- **Finding 2 (no bug found)**: offline, the overfit MLP's first action is 1.7-3.2 px from the recorded one on average. In closed loop at k = 1 the state stays within 5 px of the demo for the first 10 steps in all 5 episodes; 2 of 5 then drift (37 and 42 px by step 20 or earlier). Normalisation, history or timing bugs would show from the first step, so none was fixed and the MLP was not retrained.
+- **Finding 3**: on the memorised episodes k = 16 beats k = 1 (2 vs 0 successes; mean max coverage 0.810 vs 0.517; replay 0.894).

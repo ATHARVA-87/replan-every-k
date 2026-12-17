@@ -39,14 +39,22 @@ def add_noise(obs18, env_seed, step, std):
     return noisy
 
 
-def run_episode(env, policy, env_seed, k, noise_std=0.0, max_steps=300, record_frames=False):
+def run_episode(env, policy, env_seed, k, noise_std=0.0, max_steps=300, record_frames=False, start_obs=None):
     """Run one episode and return its row (plus rendered frames if asked).
+
+    start_obs: optional recorded observation (18 numbers) to start from instead of the seed's random
+    start (v2 bug check). Noise is still seeded by env_seed.
 
     Timing: at step t the policy is called if no plan is active or k actions of the current plan
     have been used. Action plan[i] is the target for step (t_call + i), matching how chunks are
     built from the dataset (action t is the one taken after observation t)."""
-    obs, info = env.reset(seed=env_seed)
-    block_xy = np.asarray(info["block_pose"][:2])
+    if start_obs is None:
+        obs, info = env.reset(seed=env_seed)
+        block_xy = np.asarray(info["block_pose"][:2])
+    else:
+        from replan.validate import set_recorded_state
+        obs = set_recorded_state(env, start_obs)
+        block_xy = np.asarray(env.unwrapped.block.position)
     prev_seen = None                     # previous observation as the policy saw it (noisy)
     plan, used = None, 0
     calls, max_cov, success, steps = 0, 0.0, False, 0
