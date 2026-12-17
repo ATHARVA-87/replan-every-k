@@ -14,7 +14,8 @@ def load_episodes(data_cfg):
     episodes = []
     for e, g in df.groupby("episode_index"):
         obs = np.concatenate([stack(g, STATE), stack(g, KEYPOINTS)], axis=1)
-        episodes.append({"index": int(e), "obs": obs, "action": stack(g, ACTION)})
+        episodes.append({"index": int(e), "obs": obs, "action": stack(g, ACTION),
+                         "reward": g["next.reward"].to_numpy(np.float64)})
     return episodes
 
 

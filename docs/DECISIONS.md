@@ -92,5 +92,25 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
 - **Recorded starts** (Claude): v1's replay state-setting moved, unchanged, into `validate.set_recorded_state`; `run_episode` takes an optional `start_obs`. v1 tests and validator still pass.
 - **Overfit model** (Claude): same 5 training episodes and 15,000 steps as v1's overfit check; saved to results/v2/checkpoints/overfit5.pt and reused on reruns.
 - **Finding 1 (data)**: replaying the recorded actions never succeeds on these 5 starts (mean max coverage 0.894). Over all 206 demos only 7 exceed 0.95 coverage (median 0.897); the dataset's own `next.success` is False in every frame. The success threshold lies above what almost all demonstrations reach.
-- **Finding 2 (no bug found)**: offline, the overfit MLP's first action is 1.7-3.2 px from the recorded one on average. In closed loop at k = 1 the state stays within 5 px of the demo for the first 10 steps in all 5 episodes; 2 of 5 then drift (37 and 42 px by step 20 or earlier). Normalisation, history or timing bugs would show from the first step, so none was fixed and the MLP was not retrained.
+- **Finding 2 (no bug found; corrected)**: offline, the overfit MLP's first action is 1.7-3.2 px from the recorded one on average. *Correction:* the first version of this line said the k = 1 state "stays within 5 px of the demo for the first 10 steps in all 5 episodes"; that was wrong (the reported data already showed episode 4 at 25 px by step 5). Measured on the pusher position, the closed-loop error first exceeds 5 px at step 4, 6, 8 and 10 in episodes 4, 2, 0 and 1, and stays below 5 px for steps 0-20 in episode 3 (results/v2/bugcheck.json, `k1_pusher_trace`). At that first step the keypoints still match the recording exactly (block not yet touched), the model's action on the *recorded* input is close (episode 4: (177.8, 238.2) vs recorded (179, 233); episode 1: (48.2, 361.4) vs (47, 364)), but in closed loop a small pusher offset produces a larger action offset, which grows: compounding error, not a code bug. The first observation is repeated the same way in training (`make_samples`: prev = current = o0 at t = 0, checked) and rollout (`prev_seen = seen` at t = 0). The MLP was not retrained.
 - **Finding 3**: on the memorised episodes k = 16 beats k = 1 (2 vs 0 successes; mean max coverage 0.810 vs 0.517; replay 0.894).
+
+## v2 checks A-C (before step 2; results/v2/bugcheck.json)
+
+- **A** (Claude): see corrected Finding 2. No bug.
+- **B, recorded reward** (Claude): `next.reward` is `clip(coverage / 0.95, 0, 1)` (median ratio reward / replayed coverage = 1.0526 = 1 / 0.95; mean gap 0.0006 over 25,650 frames), not coverage. Mismatches: (1) in 204 of 206 episodes the last frame's reward repeats the previous frame's value (mean gap 0.00016), so the effect of the final recorded action is never stored; (2) all 49 other frames off by more than 0.01 are in episode 50, whose replay drifts 15 px. All 7 demos whose replay exceeds 0.95 cross it on their final action, which is why the dataset records no success.
+- **C, replay holding the last action to step 300** (Claude): 54 of 206 demos exceed 0.95 (median max coverage 0.927), against 7 when the replay stops at the recording's end. The demos end while the pusher is still moving towards its last target.
+- **Withdrawn claim** (user): an earlier chat message said no policy was likely to reach 30% success. Withdrawn: LeRobot reports 71.0% for a larger keypoint model with longer training, and check C shows the demos' own actions reach 0.95 in 54 of 206 starts when allowed to finish.
+
+## v2 rules added before flow training (user)
+
+- The success definition and the 30% rule stay as written.
+- **Secondary rule**: at each noise level, choose the largest k whose mean max coverage is within 0.05 of the best; report the paired interval; label it secondary. Note: v1 coverage results had already been seen when this rule was set.
+
+## v2 predictions (recorded before flow training, word for word)
+
+1. Flow vs MLP: [better / same / worse]
+2. Flow vs nearest-neighbour: [better / same / worse]
+3. Best k for flow with clean sensing: [1 / 2 / 4 / 8 / 16]
+
+(Recorded exactly as given: the options are listed but none was chosen; no choice was filled in for the user.)
