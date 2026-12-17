@@ -45,3 +45,13 @@ no prediction recorded
 - **Main metric** (rule): success stays the main metric, because not every success rate is below 10% (clean k = 4 and k = 8 are above).
 - **Ties in the decision rule** (Claude): if two k have the same mean, the smaller k counts as best; did not occur.
 - **Floor effect** (Claude, observation): with 5 and 10 px noise every success rate is at or below 6.4%, so a fixed 5-point margin admits almost every k and the rule picks k = 16. The README reports this as a limit of the fixed margin; the rule itself was not changed after seeing results.
+
+## Self-review (step 5)
+
+- **Validation leakage**: scaling statistics and the nearest-neighbour table use the 186 training episodes only; train and validation episode sets do not overlap (data/split.json). Validation loss was logged but used for nothing except motivating tuning attempt 1, which was judged on dev starts. No error.
+- **Final seeds**: no seed >= 10000 appears in baselines, tuning or experiment results; the evaluator refuses them without `--final` (tested). No error.
+- **Units and frames**: the replay check reproduces the recording within 1 px in 205 of 206 episodes; noise is in pixels and moves keypoints only (tested). No error.
+- **Chunk timing**: new test checks that step t executes entry t mod k of plan t // k for k = 1, 4, 16; data tests check chunk start, padding and mask. No error.
+- **Provenance**: experiment CSVs record commit `00059c5-dirty`; the dirt was the then-uncommitted stats.py, report.py and tests. `git diff 00059c5 07ca3f1` is empty for rollout, policy, data, evaluate and config, so no rerun was needed.
+- **Claims**: (1) the noise-10 "established" choice of k = 16 holds only because every k is at or below 1.6% success; (2) max coverage per episode is the maximum after each step, the start's own coverage is not counted (gym-pusht gives no coverage at reset); (3) the start-distance split uses the block's origin, not the T's centre. All three are stated in the README as limits, not results.
+- Nothing found needed a rerun.
