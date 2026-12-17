@@ -161,3 +161,32 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
 - **Averaging** (Claude): the walkthrough's v1 text named mode averaging as the MLP's problem in three places; rewritten, because no experiment isolates it (see v2 self-review).
 - **v2 figure** (Claude): 2 x 3 panels (success and max coverage x noise level), policies in the first three categorical colours with markers; the first version clipped nearest neighbour's noisy success through a shared y-axis and was fixed.
 - **Not pushed or published** (user rule).
+
+---
+
+# Version 2.1 (branch `v2.1`)
+
+Tags `v1.0`, `v2.0` and their results stay unchanged; v2.1 results go under `results/v21/`. Only development starts 0-299 are used; no final-test start is run again. **The v2 results had already been seen when these rules were written.**
+
+## Rules for step 1: fairness control (user, written before running)
+
+- Train the MLP for 150,000 steps, training seeds 0, 1, 2, matching flow's v2 training: same data, split, batch size (256), optimiser (AdamW, weight decay 0.01) and learning rate (1e-3), cosine decay stretched over all 150,000 steps. Final checkpoint, not the best. No tuning afterwards.
+- Evaluate k in {1, 2, 4, 8, 16}, clean sensing, dev starts 0-299.
+- One table: original MLP (20,000 steps), 150,000-step MLP, flow, nearest neighbour; success, mean max coverage, each training seed.
+- Paired difference flow - 150,000-step MLP, at each policy's own best k and at every matching k; bootstrap over starts (training seeds averaged per start), 95% intervals.
+- Conclusion from the interval at each policy's best k: (a) above 0: "flow wins with equal training steps"; (b) includes 0: "no clear difference with equal training steps"; (c) below 0: "the MLP wins with equal training steps". Also report how much of the original gap closed: (gap with the 20,000-step MLP - gap with the 150,000-step MLP) / gap with the 20,000-step MLP, gaps measured at each policy's best clean dev k. Wording: "equal training steps", never "equal compute" (flow uses 10 network passes per plan).
+- **Best k** (Claude): the k with the highest mean success, clean, dev starts (ties to the smaller k), the same definition as v2. Picking it on the same starts that are then compared favours both policies equally, but makes the intervals slightly optimistic.
+
+## Differences between the MLP and flow training setups (Claude, read from train.py before training)
+
+Shared: `train()` function, data, split (186/20), training-only scaling, seeds 0-2, AdamW (weight decay 0.01), learning rate 1e-3 with cosine decay to 0 over the run's steps, batch 256, final checkpoint. Neither uses weight averaging (EMA), warm-up, gradient clipping, dropout or augmentation. Differences: (1) loss and target, inherent to the method; (2) flow's network has 69 inputs instead of 36, so 577,568 vs 560,672 parameters; (3) flow draws its noise z and time t from the same random generator as the batch indices, so its minibatch order differs from an MLP with the same seed; (4) GPU training is not bit-reproducible for either.
+
+## Rules for step 2: stuck episodes (written before counting)
+
+- **Definition of "stuck"** (Claude): an episode is stuck if it does not succeed and the pusher moves less than 5 px in total over its last 50 steps (sum of the step-to-step distances of the true pusher position). This is the v2 nn_noise_check definition, applied to every episode.
+- Counted for the 150,000-step MLP, flow and nearest neighbour, every k, noise 0 and 5 px, 300 dev starts. Saved v2 rows hold no trajectories, so these settings are rerun with the motion recorded in each row; flow and nearest neighbour rows must match v2's exactly in every other column.
+- Report: share of stuck episodes among all episodes. Association with poor results at k = 1 is described, not called a cause, unless an experiment isolates it.
+
+## Step 3 note (Claude)
+
+- In v2 the primary rule was already applied to nearest neighbour at 5 px: best k = 16 at 43.3% (not 41.7%, which is k = 1 and k = 8), and the rule chose k = 16 (results/v2/decision.json). v2.1 restates this with the stuck-episode caveat.
