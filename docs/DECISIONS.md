@@ -25,3 +25,16 @@ no prediction recorded
 - **Coverage rounding** (user): the repeatability test failed because gym-pusht's coverage (shapely/GEOS) differed by 1 ULP between identical runs while physics, actions and steps were bit-identical; chosen: log max coverage rounded to 10 decimals, test still demands identical rows; rejected a tolerance inside the test and leaving the test failing.
 - **Row extra column** (Claude): each row also stores `init_block_dist` (block's start distance from the goal, px) for the exploratory split by difficulty.
 - **Random baseline** (Claude): random targets uniform in 0..512, seeded by the environment seed.
+- **Replay check** (Claude): added after the policy did poorly, to rule out a timing or frame bug: put the simulator in each episode's first recorded state and apply the recorded actions; 205 of 206 episodes reproduce the recording within 1 px (episode 50 drifts 15.3 px, reported as a warning). This confirms action t is the command issued right after observation t.
+- **Missing-offset fault test** (Claude): first version subtracted the midpoint of corners 2 and 3, which is 30 px from the block's origin; corrected to the true origin (midpoint of corners 0 and 1, read from gym-pusht). Both versions were caught.
+
+## Baselines and policy
+
+- **Nearest-neighbour baseline** (Claude): distance in the scaled 36-number input space over training episodes only; evaluated at k = 1 and k = 16.
+- **Overfit check** (Claude): 5 episodes, 15,000 steps: loss 0.189 -> 2.2e-4 (0.1% of the start, about 3.5 px RMS), still falling; no input repeats, so nothing makes the targets ambiguous. Accepted as "approaches zero" (results/overfit.json).
+- **Tuning rule** (Claude): each attempt is judged on dev starts, clean sensing, success averaged over all 5 k and 3 seeds, so tuning does not favour any k. Results in results/tuning/<attempt>/.
+- **Tuning attempt 0** (Claude): config as specified, 20,000 steps: mean success 0.0633, mean max coverage 0.4540. Validation loss was lowest near step 5,000 and rose afterwards.
+- **Tuning attempt 1** (Claude): 20,000 -> 5,000 steps (only change), motivated by validation loss: mean success 0.0093, max coverage 0.3375. Worse; rejected. Validation loss on held-out demos does not predict rollout success here.
+- **Tuning attempt 2** (Claude): 20,000 -> 60,000 steps (only change): mean success 0.0558, max coverage 0.4320. No better than attempt 0; rejected.
+- **Final policy** (Claude): attempt 0 (20,000 steps, as specified); its checkpoints were kept and restored, so the experiment uses exactly the models evaluated in tuning. Third tuning attempt not used: shorter and longer training both failed to help, and no remaining single change had a clear reason to.
+- **Checkpoints in git** (Claude): the three final checkpoints (about 2.2 MB each) are committed, because GPU training is not guaranteed bit-identical and the final test must use these exact models.

@@ -51,13 +51,13 @@ def test_timestamps_at_other_rate_are_caught(clean):
 
 
 def test_missing_block_offset_is_caught(clean):
-    # Block position = midpoint of corners 2 and 3 (local (60, 0) and (-60, 0) of the T's top bar).
+    # Corners stored relative to the block's origin instead of the workspace (the public-copy bug).
     df, meta, template = clean
     bad = df.copy()
 
     def remove_offset(kp):
-        pts = kp.reshape(8, 2)
-        return (pts - (pts[2] + pts[3]) / 2).ravel()
+        pos, _ = v.block_pose_from_keypoints(kp)
+        return (kp.reshape(8, 2) - pos).ravel()
 
     set_column(bad, episode_rows(bad, 11), v.KEYPOINTS, remove_offset)
     assert "range" in failed_checks(bad, meta, template)

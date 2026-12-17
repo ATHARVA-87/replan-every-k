@@ -1,0 +1,145 @@
+{
+  "seed": 0,
+  "steps": 5000,
+  "device": "cuda",
+  "minutes": 0.09675392707188925,
+  "parameters": 560672,
+  "n_train_episodes": 186,
+  "n_val_episodes": 20,
+  "log": [
+    {
+      "step": 0,
+      "train_loss": 0.17006397247314453,
+      "val_loss": 0.14841289818286896
+    },
+    {
+      "step": 500,
+      "train_loss": 0.023952480405569077,
+      "val_loss": 0.024635672569274902
+    },
+    {
+      "step": 1000,
+      "train_loss": 0.017244448885321617,
+      "val_loss": 0.020519224926829338
+    },
+    {
+      "step": 1500,
+      "train_loss": 0.014090179465711117,
+      "val_loss": 0.018975285813212395
+    },
+    {
+      "step": 2000,
+      "train_loss": 0.01187259703874588,
+      "val_loss": 0.0187323447316885
+    },
+    {
+      "step": 2500,
+      "train_loss": 0.01031550858169794,
+      "val_loss": 0.018546056002378464
+    },
+    {
+      "step": 3000,
+      "train_loss": 0.01056614238768816,
+      "val_loss": 0.01800217665731907
+    },
+    {
+      "step": 3500,
+      "train_loss": 0.008757727220654488,
+      "val_loss": 0.01789860799908638
+    },
+    {
+      "step": 4000,
+      "train_loss": 0.00807935744524002,
+      "val_loss": 0.018313104286789894
+    },
+    {
+      "step": 4500,
+      "train_loss": 0.008517596870660782,
+      "val_loss": 0.018425391986966133
+    },
+    {
+      "step": 4999,
+      "train_loss": 0.008625002577900887,
+      "val_loss": 0.018141886219382286
+    }
+  ],
+  "meta": {
+    "git_commit": "859425055437212cf1a3b0a10a740b11f243d719-dirty",
+    "packages": {
+      "torch": "2.6.0+cu124",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "21.0.0",
+      "scipy": "1.16.0",
+      "matplotlib": "3.10.6",
+      "pyyaml": "6.0.3",
+      "gymnasium": "1.4.0",
+      "gym-pusht": "0.1.8",
+      "pymunk": "6.11.1",
+      "shapely": "2.2.0",
+      "huggingface_hub": "0.36.2",
+      "pytest": "9.1.1"
+    },
+    "config": {
+      "data": {
+        "repo_id": "lerobot/pusht_keypoints",
+        "revision": "ace8c161a68bc025c21a5f29f85b86a9a2c5e64b",
+        "dir": "data/pusht_keypoints",
+        "split_file": "data/split.json",
+        "expected_episodes": 206,
+        "expected_frames": 25650,
+        "fps": 10,
+        "n_train": 186,
+        "n_val": 20,
+        "split_seed": 0
+      },
+      "policy": {
+        "n_obs": 2,
+        "horizon": 16,
+        "hidden": 512,
+        "layers": 3
+      },
+      "train": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "steps": 5000,
+        "batch_size": 256,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "out_dir": "results/checkpoints"
+      },
+      "eval": {
+        "dev_seeds": [
+          0,
+          300
+        ],
+        "final_seeds": [
+          10000,
+          10500
+        ],
+        "max_steps": 300,
+        "success_coverage": 0.95
+      },
+      "experiment": {
+        "ks": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "noise_stds": [
+          0,
+          5,
+          10
+        ],
+        "margin": 0.05,
+        "bootstrap": 10000,
+        "bootstrap_seed": 0
+      }
+    }
+  }
+}

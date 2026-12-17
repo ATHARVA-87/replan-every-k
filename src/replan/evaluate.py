@@ -125,6 +125,17 @@ def experiment(cfg):
     return run_grid(settings, seed_list(cfg, "dev"), "results/experiment", cfg)
 
 
+def tuning(cfg, tag):
+    """Judge a training change on dev starts: all 5 k, clean sensing, averaged over k and seeds,
+    so tuning does not favour any particular k."""
+    settings = [{"policy": "model", "train_seed": t, "k": k, "noise": 0}
+                for t in cfg["train"]["seeds"] for k in cfg["experiment"]["ks"]]
+    rows = run_grid(settings, seed_list(cfg, "dev"), f"results/tuning/{tag}", cfg)
+    print(f"{tag}: mean success {rows.success.mean():.4f}, mean max coverage {rows.max_coverage.mean():.4f}")
+    print(rows.groupby("k")[["success", "max_coverage"]].mean())
+    return rows
+
+
 def final_test(cfg):
     """Run once, after the code is frozen: clean sensing, k = 1, the best k and the chosen k."""
     decision = json.loads((ROOT / "results/decision.json").read_text())["by_noise"]["0"]
@@ -136,11 +147,14 @@ def final_test(cfg):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("run", choices=["baselines", "experiment", "final"])
+    ap.add_argument("run", choices=["baselines", "tuning", "experiment", "final"])
     ap.add_argument("--final", action="store_true", help="allow the final-test starts")
+    ap.add_argument("--tag", default="attempt0", help="name of the tuning attempt")
     args = ap.parse_args()
     cfg = load_config()
-    if args.run == "final":
+    if args.run == "tuning":
+        tuning(cfg, args.tag)
+    elif args.run == "final":
         if not args.final:
             raise SystemExit("the final test needs --final")
         final_test(cfg)

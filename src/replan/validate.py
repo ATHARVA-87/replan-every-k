@@ -19,6 +19,7 @@ TIMESTAMP_TOL = 1e-3    # seconds; float32 timestamps are not exact multiples of
 RIGID_TOL = 0.5         # pixels; max change of any distance between two corners of the rigid T
 KEYPOINT_SLACK = 50     # pixels; corners may poke a little past the 0..512 workspace, a missing offset cannot hide in 50 px
 OUTLIER_IQR = 3.0       # episode length outlier: outside [Q1 - 3 IQR, Q3 + 3 IQR]
+REPLAY_TOL = 1.0        # pixels; replaying recorded actions in the simulator should reproduce the recording
 
 
 # ---------- loading ----------
@@ -152,6 +153,52 @@ def check_length_outliers(df):
     return []
 
 
+def block_pose_from_keypoints(kp16):
+    """In gym-pusht the block's origin is the midpoint of corners 0 and 1 (local (-60, 0) and (60, 0)),
+    and corner 0 -> corner 1 points along the block's angle."""
+    p = kp16.reshape(8, 2)
+    d = p[1] - p[0]
+    return (p[0] + p[1]) / 2, np.arctan2(d[1], d[0])
+
+
+def replay_errors(df):
+    """Put the simulator in each episode's first recorded state, apply the recorded actions, and return
+    the largest gap (px) between simulated and recorded observations per episode. A small gap shows the
+    dataset's frame, units, keypoint order and action timing all match the simulator."""
+    from replan.rollout import flat_obs, make_env
+    env = make_env()
+    sim = env.unwrapped
+    errors = {}
+    for e, g in df.groupby("episode_index"):
+        obs = np.concatenate([stack(g, STATE), stack(g, KEYPOINTS)], axis=1)
+        act = stack(g, ACTION)
+        if not np.isfinite(obs[0]).all():
+            continue                     # reported by check_finite
+        env.reset(seed=0)
+        pos, angle = block_pose_from_keypoints(obs[0, 2:])
+        sim.block.angle = angle          # angle before position, so the position is not shifted
+        sim.block.position = pos.tolist()
+        sim.agent.position = obs[0, :2].tolist()
+        sim.space.step(sim.dt)
+        err = np.abs(flat_obs(sim.get_obs()) - obs[0]).max()
+        for t in range(len(obs) - 1):
+            if not np.isfinite(act[t]).all():
+                break
+            o, *_ = env.step(act[t])
+            err = max(err, np.abs(flat_obs(o) - obs[t + 1]).max())
+        errors[int(e)] = float(err)
+    env.close()
+    return errors
+
+
+def check_replay(errors):
+    bad = {e: round(v, 2) for e, v in errors.items() if v > REPLAY_TOL}
+    if bad:
+        return [issue("replay", "warning", f"{len(bad)} episodes where replaying the actions drifts more than "
+                      f"{REPLAY_TOL} px from the recording: {dict(list(bad.items())[:10])}")]
+    return []
+
+
 def run_checks(df, meta, cfg, template):
     issues = (check_counts(df, meta, cfg) + check_frame_indices(df) + check_timestamps(df, cfg["fps"])
               + check_finite(df) + check_ranges(df) + check_rigid(df, template)
@@ -212,6 +259,10 @@ def main():
     if args.download:
         download(cfg)
     report = run_checks(load_frames(cfg["dir"]), load_episode_meta(cfg["dir"]), cfg, template_distances())
+    errors = replay_errors(load_frames(cfg["dir"]))     # slower (about 10 s), so run here, not in the unit tests
+    report["issues"] += check_replay(errors)
+    report["summary"]["replay_max_error_px"] = {"max": max(errors.values()),
+                                                "median": float(np.median(list(errors.values())))}
     manifest_issues = check_manifest(cfg)
     report["issues"] += manifest_issues
     report["passed"] = report["passed"] and not manifest_issues

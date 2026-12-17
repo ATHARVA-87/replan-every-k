@@ -5,6 +5,11 @@
       "check": "range",
       "severity": "warning",
       "detail": "keypoints slightly outside 0..512 in 6 frames (min 14.91, max 519.25)"
+    },
+    {
+      "check": "replay",
+      "severity": "warning",
+      "detail": "1 episodes where replaying the actions drifts more than 1.0 px from the recording: {50: 15.27}"
     }
   ],
   "summary": {
@@ -29,10 +34,14 @@
         511.0
       ]
     },
-    "max_rigid_deviation_px": 4.148709444962151e-05
+    "max_rigid_deviation_px": 4.148709444962151e-05,
+    "replay_max_error_px": {
+      "max": 15.271193417932693,
+      "median": 4.7644204570929105e-05
+    }
   },
   "meta": {
-    "git_commit": "f67fada438dbed9a842f6d7b9c6ef89b61e0c29a-dirty",
+    "git_commit": "859425055437212cf1a3b0a10a740b11f243d719-dirty",
     "packages": {
       "torch": "2.6.0+cu124",
       "numpy": "1.26.4",
