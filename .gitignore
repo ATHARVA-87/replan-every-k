@@ -1,0 +1,10 @@
+# Data: ignored except the manifest and the split file
+data/*
+!data/MANIFEST.json
+!data/split.json
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+# Checkpoints
+*.pt
