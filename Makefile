@@ -16,12 +16,13 @@ train:
 
 experiment:
 	$(RUN) -m replan.evaluate experiment
+	$(RUN) -m replan.stats
 
 final:
 	$(RUN) -m replan.evaluate final --final
 
 report:
-	$(RUN) -m replan.report
+	$(RUN) -m replan.report --gif
 
 test:
 	$(RUN) -m pytest -q

@@ -1,0 +1,25 @@
+{
+  "env_seed": 13,
+  "train_seed": 0,
+  "noise": 0,
+  "k1": {
+    "env_seed": 13,
+    "k": 1,
+    "noise": 0.0,
+    "success": false,
+    "max_coverage": 0.7522437397,
+    "steps": 300,
+    "model_calls": 300,
+    "init_block_dist": 208.0416837819749
+  },
+  "k16": {
+    "env_seed": 13,
+    "k": 16,
+    "noise": 0.0,
+    "success": true,
+    "max_coverage": 0.9653996288,
+    "steps": 265,
+    "model_calls": 17,
+    "init_block_dist": 208.0416837819749
+  }
+}

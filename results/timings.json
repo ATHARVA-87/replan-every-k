@@ -1,0 +1,6 @@
+{
+  "note": "Wall-clock times copied from the command logs of the runs in this repository (16-core CPU, RTX 4050 Laptop GPU).",
+  "train_3_seeds_20000_steps_gpu_seconds": 69,
+  "experiment_45_settings_seconds": 263,
+  "final_test_6_settings_seconds": 88
+}

@@ -92,8 +92,8 @@ def baselines_table():
     rows = load_rows("results/baselines")
     names = {"hold": "hold still", "random": "random actions", "nn": "nearest neighbour"}
     head = "| baseline | k | success | mean max coverage |\n|---|---|---|---|\n"
-    g = rows.groupby(["policy", "k"]).agg(success=("success", "mean"), cov=("max_coverage", "mean")).reset_index()
-    lines = [f"| {names[r.policy]} | {r.k} | {pct(r.success)} | {r.cov:.3f} |" for _, r in g.iterrows()]
+    g = rows.groupby(["policy", "k"]).agg(success=("success", "mean"), mean_cov=("max_coverage", "mean")).reset_index()
+    lines = [f"| {names[r.policy]} | {r.k} | {pct(r.success)} | {r.mean_cov:.3f} |" for _, r in g.iterrows()]
     return head + "\n".join(lines)
 
 
@@ -147,8 +147,8 @@ def data_table():
 
 
 def fill(text, name, content):
-    pattern = re.compile(rf"(<!-- {name} -->\n).*?(\n<!-- /{name} -->)", re.S)
-    return pattern.sub(lambda m: m.group(1) + content + m.group(2), text)
+    pattern = re.compile(rf"(<!-- {name} -->\n).*?(<!-- /{name} -->)", re.S)
+    return pattern.sub(lambda m: m.group(1) + content + "\n" + m.group(2), text)
 
 
 # ---------- GIF ----------

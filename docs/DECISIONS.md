@@ -41,7 +41,7 @@ no prediction recorded
 
 ## Experiment and decision
 
-- **Parallel evaluation** (Claude): 14 worker processes, one torch thread each; each setting saved as its own CSV on completion; 45 settings took 4 min 23 s.
+- **Parallel evaluation** (Claude): 14 worker processes, one torch thread each; each setting saved as its own CSV on completion; 45 settings took 263 s (results/timings.json).
 - **Main metric** (rule): success stays the main metric, because not every success rate is below 10% (clean k = 4 and k = 8 are above).
 - **Ties in the decision rule** (Claude): if two k have the same mean, the smaller k counts as best; did not occur.
 - **Floor effect** (Claude, observation): with 5 and 10 px noise every success rate is at or below 6.4%, so a fixed 5-point margin admits almost every k and the rule picks k = 16. The README reports this as a limit of the fixed margin; the rule itself was not changed after seeing results.
@@ -55,3 +55,11 @@ no prediction recorded
 - **Provenance**: experiment CSVs record commit `00059c5-dirty`; the dirt was the then-uncommitted stats.py, report.py and tests. `git diff 00059c5 07ca3f1` is empty for rollout, policy, data, evaluate and config, so no rerun was needed.
 - **Claims**: (1) the noise-10 "established" choice of k = 16 holds only because every k is at or below 1.6% success; (2) max coverage per episode is the maximum after each step, the start's own coverage is not counted (gym-pusht gives no coverage at reset); (3) the start-distance split uses the block's origin, not the T's centre. All three are stated in the README as limits, not results.
 - Nothing found needed a rerun.
+
+## Write-up (step 7)
+
+- **Changes after v1.0** (Claude): only write-up code changed after the tag: `report.py` (two bug fixes: a pandas column named `cov` clashed with `Series.cov`; the README marker pattern did not match empty sections) and the Makefile (`experiment` now also runs the statistics, `report` also renders the GIF). Nothing that produces results changed.
+- **Figure colours** (Claude): one blue ramp, light to dark for 0, 5, 10 px noise, because noise is an ordered quantity; distinct markers and direct labels so identity does not rely on colour.
+- **GIF example** (Claude): first dev start where training seed 0 succeeds with k = 16 and fails with k = 1 (start 13); labelled as a chosen, not typical, example.
+- **Full results table collapsed** (Claude): the 15-row table is inside a `<details>` block to keep the README to about one page; the decision table, final test and baselines stay visible.
+- **Timings file** (Claude): `results/timings.json` holds wall times copied from the run logs, so the times quoted in documents come from `results/`.
