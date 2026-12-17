@@ -63,3 +63,26 @@ no prediction recorded
 - **GIF example** (Claude): first dev start where training seed 0 succeeds with k = 16 and fails with k = 1 (start 13); labelled as a chosen, not typical, example.
 - **Full results table collapsed** (Claude): the 15-row table is inside a `<details>` block to keep the README to about one page; the decision table, final test and baselines stay visible.
 - **Timings file** (Claude): `results/timings.json` holds wall times copied from the run logs, so the times quoted in documents come from `results/`.
+
+---
+
+# Version 2 (branch `v2`)
+
+Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `results/v2/`.
+
+## Prediction (recorded before any v2 experiment, word for word)
+
+[does flow matching beat the MLP? the nearest-neighbour baseline? which k is best?]
+
+(Recorded exactly as given. It lists the questions but no answers; no answers were filled in for the user.)
+
+## Rules fixed before running anything (user)
+
+- **Starts**: development starts stay 0-299. New final starts: 20000-20499, used once. (v1's 10000-10499 are not reused.)
+- **Decision rule**: at each noise level, apply the 5-point rule only if the best success is at least 30%. Otherwise report "no decision" and show max coverage.
+- **Main policy**: the flow policy replaces the MLP as main policy only if its paired improvement on development starts has an interval above 0.
+- **Step 1, bug check**: overfit the MLP on 5 training episodes; roll it out from those episodes' exact recorded starts (set with the v1 replay code) for k = 1 and k = 16; compare with replaying the recorded actions. If it mostly fails, check normalisation, observation history and chunk timing. Show the result to the user before continuing. If a bug is found, fix it and retrain the MLP first.
+- **Step 2, flow matching**: same data, split, inputs, hidden layers and 3 seeds. Noise z, expert chunk a, t uniform in [0, 1], x = (1 - t) z + t a, predict a - z, with the same end-of-episode mask. Sample with 10 Euler steps. Sampling seeded by (training seed, environment seed, step). At most 3 tuning attempts.
+- **Step 3**: MLP, flow and nearest neighbour on the same starts for all k and noise levels. Count plans and network passes separately. Time one evaluation first and report the total estimate.
+- **Step 4**: self-review, freeze, tag `v2.0`, then run the final starts once with clean sensing: each policy at k = 1 and at its best development k.
+- **Step 5**: update README and walkthrough; v1 and v2 side by side, including what failed. Say averaging is the cause only if the evidence supports it. Do not push or publish.
