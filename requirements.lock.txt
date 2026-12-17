@@ -1,0 +1,19 @@
+# Exact versions used (Python 3.11.13, conda env "torch"). Conda-built packages are written as name==version.
+# torch was installed with CUDA 12.4 wheels: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+cffi==2.1.1
+cloudpickle==3.1.3
+gym-pusht==0.1.8
+gymnasium==1.4.0
+huggingface_hub==0.36.2
+matplotlib==3.10.6
+numpy==1.26.4
+opencv-python==4.11.0.86
+pandas==2.3.3
+pyarrow==21.0.0
+pygame==2.6.1
+pymunk==6.11.1
+pytest==9.1.1
+PyYAML==6.0.3
+scipy==1.16.0
+shapely==2.2.0
+torch==2.6.0

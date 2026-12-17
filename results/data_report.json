@@ -1,0 +1,113 @@
+{
+  "passed": true,
+  "issues": [
+    {
+      "check": "range",
+      "severity": "warning",
+      "detail": "keypoints slightly outside 0..512 in 6 frames (min 14.91, max 519.25)"
+    }
+  ],
+  "summary": {
+    "episodes": 206,
+    "frames": 25650,
+    "episode_length": {
+      "min": 49,
+      "median": 122.0,
+      "max": 246
+    },
+    "ranges": {
+      "observation.state": [
+        13.45642375946045,
+        510.9578857421875
+      ],
+      "observation.environment_state": [
+        14.905817031860352,
+        519.2525024414062
+      ],
+      "action": [
+        12.0,
+        511.0
+      ]
+    },
+    "max_rigid_deviation_px": 4.148709444962151e-05
+  },
+  "meta": {
+    "git_commit": "1efce00710f094f184303d74f537c1ed4e61cd99-dirty",
+    "packages": {
+      "torch": "2.6.0+cu124",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "21.0.0",
+      "scipy": "1.16.0",
+      "matplotlib": "3.10.6",
+      "pyyaml": "6.0.3",
+      "gymnasium": "1.4.0",
+      "gym-pusht": "0.1.8",
+      "pymunk": "6.11.1",
+      "shapely": "2.2.0",
+      "huggingface_hub": "0.36.2",
+      "pytest": "9.1.1"
+    },
+    "config": {
+      "data": {
+        "repo_id": "lerobot/pusht_keypoints",
+        "revision": "ace8c161a68bc025c21a5f29f85b86a9a2c5e64b",
+        "dir": "data/pusht_keypoints",
+        "split_file": "data/split.json",
+        "expected_episodes": 206,
+        "expected_frames": 25650,
+        "fps": 10,
+        "n_train": 186,
+        "n_val": 20,
+        "split_seed": 0
+      },
+      "policy": {
+        "n_obs": 2,
+        "horizon": 16,
+        "hidden": 512,
+        "layers": 3
+      },
+      "train": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "steps": 20000,
+        "batch_size": 256,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "out_dir": "results/checkpoints"
+      },
+      "eval": {
+        "dev_seeds": [
+          0,
+          300
+        ],
+        "final_seeds": [
+          10000,
+          10500
+        ],
+        "max_steps": 300,
+        "success_coverage": 0.95
+      },
+      "experiment": {
+        "ks": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "noise_stds": [
+          0,
+          5,
+          10
+        ],
+        "margin": 0.05,
+        "bootstrap": 10000,
+        "bootstrap_seed": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+# All settings for the study. Evaluation rules (section 5 of the brief) were fixed before any result was seen.
+
+data:
+  repo_id: lerobot/pusht_keypoints
+  revision: ace8c161a68bc025c21a5f29f85b86a9a2c5e64b   # exact dataset commit
+  dir: data/pusht_keypoints
+  split_file: data/split.json
+  expected_episodes: 206
+  expected_frames: 25650
+  fps: 10
+  n_train: 186
+  n_val: 20
+  split_seed: 0
+
+policy:
+  n_obs: 2          # last 2 observations -> 36 inputs
+  horizon: 16       # actions predicted per call
+  hidden: 512
+  layers: 3
+
+train:
+  seeds: [0, 1, 2]
+  steps: 20000
+  batch_size: 256
+  lr: 1.0e-3
+  weight_decay: 0.01
+  out_dir: results/checkpoints
+
+eval:
+  dev_seeds: [0, 300]          # range: 0..299
+  final_seeds: [10000, 10500]  # range: 10000..10499, only with --final
+  max_steps: 300
+  success_coverage: 0.95
+
+experiment:
+  ks: [1, 2, 4, 8, 16]
+  noise_stds: [0, 5, 10]       # pixels, one shared (dx, dy) shift of all 8 keypoints
+  margin: 0.05                 # decision rule: within 5 percentage points of the best
+  bootstrap: 10000
+  bootstrap_seed: 0
