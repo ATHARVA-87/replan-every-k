@@ -1,0 +1,315 @@
+{
+  "seed": 0,
+  "steps": 20000,
+  "device": "cuda",
+  "minutes": 0.36748311122258503,
+  "parameters": 577568,
+  "n_train_episodes": 186,
+  "n_val_episodes": 20,
+  "train_cfg": {
+    "steps": 20000,
+    "batch_size": 256,
+    "lr": 0.001,
+    "weight_decay": 0.01
+  },
+  "log": [
+    {
+      "step": 0,
+      "train_loss": 1.1696155071258545,
+      "val_loss": 1.1493659019470215
+    },
+    {
+      "step": 500,
+      "train_loss": 0.142309308052063,
+      "val_loss": 0.16784928739070892
+    },
+    {
+      "step": 1000,
+      "train_loss": 0.16614849865436554,
+      "val_loss": 0.14938592910766602
+    },
+    {
+      "step": 1500,
+      "train_loss": 0.15001775324344635,
+      "val_loss": 0.14047856628894806
+    },
+    {
+      "step": 2000,
+      "train_loss": 0.1429305374622345,
+      "val_loss": 0.13139638304710388
+    },
+    {
+      "step": 2500,
+      "train_loss": 0.12226990610361099,
+      "val_loss": 0.12859661877155304
+    },
+    {
+      "step": 3000,
+      "train_loss": 0.1369590163230896,
+      "val_loss": 0.12329214066267014
+    },
+    {
+      "step": 3500,
+      "train_loss": 0.11230508983135223,
+      "val_loss": 0.12140217423439026
+    },
+    {
+      "step": 4000,
+      "train_loss": 0.12253029644489288,
+      "val_loss": 0.11912526935338974
+    },
+    {
+      "step": 4500,
+      "train_loss": 0.1313825100660324,
+      "val_loss": 0.11905458569526672
+    },
+    {
+      "step": 5000,
+      "train_loss": 0.12232746928930283,
+      "val_loss": 0.11789564043283463
+    },
+    {
+      "step": 5500,
+      "train_loss": 0.10992037504911423,
+      "val_loss": 0.11330785602331161
+    },
+    {
+      "step": 6000,
+      "train_loss": 0.11392008513212204,
+      "val_loss": 0.11214693635702133
+    },
+    {
+      "step": 6500,
+      "train_loss": 0.10057871788740158,
+      "val_loss": 0.10936310142278671
+    },
+    {
+      "step": 7000,
+      "train_loss": 0.10647473484277725,
+      "val_loss": 0.11203742027282715
+    },
+    {
+      "step": 7500,
+      "train_loss": 0.10479475557804108,
+      "val_loss": 0.10893157124519348
+    },
+    {
+      "step": 8000,
+      "train_loss": 0.09471471607685089,
+      "val_loss": 0.1068541407585144
+    },
+    {
+      "step": 8500,
+      "train_loss": 0.10391102731227875,
+      "val_loss": 0.10552964359521866
+    },
+    {
+      "step": 9000,
+      "train_loss": 0.09703334420919418,
+      "val_loss": 0.10467555373907089
+    },
+    {
+      "step": 9500,
+      "train_loss": 0.09154799580574036,
+      "val_loss": 0.10413043946027756
+    },
+    {
+      "step": 10000,
+      "train_loss": 0.10119683295488358,
+      "val_loss": 0.10406798124313354
+    },
+    {
+      "step": 10500,
+      "train_loss": 0.10090555995702744,
+      "val_loss": 0.1022215485572815
+    },
+    {
+      "step": 11000,
+      "train_loss": 0.09019007533788681,
+      "val_loss": 0.09995393455028534
+    },
+    {
+      "step": 11500,
+      "train_loss": 0.10123679786920547,
+      "val_loss": 0.10006628930568695
+    },
+    {
+      "step": 12000,
+      "train_loss": 0.08488670736551285,
+      "val_loss": 0.09859126061201096
+    },
+    {
+      "step": 12500,
+      "train_loss": 0.10133527219295502,
+      "val_loss": 0.09807749092578888
+    },
+    {
+      "step": 13000,
+      "train_loss": 0.10348277539014816,
+      "val_loss": 0.09734775125980377
+    },
+    {
+      "step": 13500,
+      "train_loss": 0.10881546139717102,
+      "val_loss": 0.09592004865407944
+    },
+    {
+      "step": 14000,
+      "train_loss": 0.0947224572300911,
+      "val_loss": 0.09540734440088272
+    },
+    {
+      "step": 14500,
+      "train_loss": 0.09027032554149628,
+      "val_loss": 0.09478059411048889
+    },
+    {
+      "step": 15000,
+      "train_loss": 0.07345706224441528,
+      "val_loss": 0.09428667277097702
+    },
+    {
+      "step": 15500,
+      "train_loss": 0.0842030942440033,
+      "val_loss": 0.09310673177242279
+    },
+    {
+      "step": 16000,
+      "train_loss": 0.08967220783233643,
+      "val_loss": 0.09262555837631226
+    },
+    {
+      "step": 16500,
+      "train_loss": 0.07113730907440186,
+      "val_loss": 0.09267911314964294
+    },
+    {
+      "step": 17000,
+      "train_loss": 0.10382883995771408,
+      "val_loss": 0.09224094450473785
+    },
+    {
+      "step": 17500,
+      "train_loss": 0.07329824566841125,
+      "val_loss": 0.0918571874499321
+    },
+    {
+      "step": 18000,
+      "train_loss": 0.09119828790426254,
+      "val_loss": 0.09180168807506561
+    },
+    {
+      "step": 18500,
+      "train_loss": 0.08825022727251053,
+      "val_loss": 0.09146218001842499
+    },
+    {
+      "step": 19000,
+      "train_loss": 0.07439123094081879,
+      "val_loss": 0.09141966700553894
+    },
+    {
+      "step": 19500,
+      "train_loss": 0.09698944538831711,
+      "val_loss": 0.09131058305501938
+    },
+    {
+      "step": 19999,
+      "train_loss": 0.07633642852306366,
+      "val_loss": 0.09130720049142838
+    }
+  ],
+  "meta": {
+    "git_commit": "16c68ded4e5f6d13398ce96497a11b9bd8e76311-dirty",
+    "packages": {
+      "torch": "2.6.0+cu124",
+      "numpy": "1.26.4",
+      "pandas": "2.3.3",
+      "pyarrow": "21.0.0",
+      "scipy": "1.16.0",
+      "matplotlib": "3.10.6",
+      "pyyaml": "6.0.3",
+      "gymnasium": "1.4.0",
+      "gym-pusht": "0.1.8",
+      "pymunk": "6.11.1",
+      "shapely": "2.2.0",
+      "huggingface_hub": "0.36.2",
+      "pytest": "9.1.1"
+    },
+    "config": {
+      "data": {
+        "repo_id": "lerobot/pusht_keypoints",
+        "revision": "ace8c161a68bc025c21a5f29f85b86a9a2c5e64b",
+        "dir": "data/pusht_keypoints",
+        "split_file": "data/split.json",
+        "expected_episodes": 206,
+        "expected_frames": 25650,
+        "fps": 10,
+        "n_train": 186,
+        "n_val": 20,
+        "split_seed": 0
+      },
+      "policy": {
+        "n_obs": 2,
+        "horizon": 16,
+        "hidden": 512,
+        "layers": 3
+      },
+      "train": {
+        "seeds": [
+          0,
+          1,
+          2
+        ],
+        "steps": 20000,
+        "batch_size": 256,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "out_dir": "results/checkpoints"
+      },
+      "flow": {
+        "euler_steps": 10,
+        "out_dir": "results/v2/checkpoints",
+        "train": {
+          "steps": 20000,
+          "batch_size": 256,
+          "lr": 0.001,
+          "weight_decay": 0.01
+        }
+      },
+      "eval": {
+        "dev_seeds": [
+          0,
+          300
+        ],
+        "final_seeds": [
+          20000,
+          20500
+        ],
+        "retired_final_seeds": [
+          10000,
+          10500
+        ],
+        "max_steps": 300,
+        "success_coverage": 0.95
+      },
+      "experiment": {
+        "ks": [
+          1,
+          2,
+          4,
+          8,
+          16
+        ],
+        "noise_stds": [
+          0,
+          5,
+          10
+        ],
+        "margin": 0.05,
+        "bootstrap": 10000,
+        "bootstrap_seed": 0
+      }
+    }
+  }
+}

@@ -37,3 +37,18 @@ def test_interval_resamples_starts_not_episodes():
     s = summarise(rows, idx).iloc[0]
     width = s.success_ci_high - s.success_ci_low
     assert 0.25 < width < 0.37                      # about 2 * 1.96 * sqrt(0.25 / 40) = 0.31
+
+
+def test_v2_gate_gives_no_decision_below_30_percent_but_secondary_still_runs():
+    from replan.stats import decide_v2, summarise_v2
+    rows = fake_rows({1: 0.10, 2: 0.20, 4: 0.25, 8: 0.20, 16: 0.10})
+    rows["policy"], rows["network_passes"] = "flow", rows.model_calls * 10
+    rows.loc[rows.k == 4, "max_coverage"] = 0.60
+    rows.loc[rows.k == 8, "max_coverage"] = 0.57          # within 0.05 of the best coverage
+    idx = resample_index(40, 1000, 0)
+    summary = summarise_v2(rows, idx)
+    ex = {"margin": 0.05, "min_best_success": 0.30, "coverage_margin": 0.05}
+    d = decide_v2(rows, summary, idx, ex)["flow"]["0"]
+    assert d["primary"]["decision"] == "no decision"
+    assert d["secondary"]["best_k"] == 4 and d["secondary"]["chosen_k"] == 8
+    assert summary[summary.k == 1].network_passes_per_100_steps.iloc[0] == 1000   # 100 plans x 10 passes

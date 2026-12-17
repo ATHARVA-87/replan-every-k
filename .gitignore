@@ -9,3 +9,4 @@ __pycache__/
 # Checkpoints
 *.pt
 !results/checkpoints/*.pt
+!results/v2/checkpoints/flow_seed*.pt

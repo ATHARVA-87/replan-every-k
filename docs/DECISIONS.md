@@ -127,3 +127,10 @@ Tag `v1.0` and every v1 result file stay unchanged. All v2 results go under `res
 - **Nearest neighbour** (Claude): no training seed, so it runs once per setting (recorded as training seed 0).
 - **Seeds** (Claude): v1's final seeds 10000-10499 are now refused even with `--final`.
 - **Flow tuning rule** (Claude): same as v1: dev starts, clean, success averaged over all 5 k and 3 seeds.
+- **Flow tuning attempt 0** (Claude): MLP settings, 20,000 steps: mean success 0.0084, mean max coverage 0.4672 (MLP v1 attempt 0: 0.0633, 0.4540). Validation flow loss was still falling at the end (about 0.094 -> 0.091 over the last 5,000 steps).
+- **Flow tuning attempt 1** (Claude): 20,000 -> 60,000 steps (only change), because validation loss was still falling.
+  Result: mean success 0.0967, mean max coverage 0.7267 (best k = 4: 0.1267, 0.7773). Kept.
+- **Flow tuning attempt 2** (Claude): 60,000 -> 150,000 steps (only change), because longer training helped strongly in attempt 1. This is the last allowed attempt.
+  Result: mean success 0.2147, mean max coverage 0.7713 (k = 2: 0.2822; k = 4: 0.2811, coverage 0.8068). Kept: the final flow policy is attempt 2 (150,000 steps). Validation flow loss rose (about 0.088 -> 0.100) while success rose, the same mismatch v1 saw for the MLP.
+- **Training-length fairness** (Claude, a limit): flow trains 150,000 steps, the MLP 20,000. The MLP was tried at 60,000 in v1 (no gain: 0.0558 vs 0.0633) but never at 150,000, so part of the gap may be training length. Reported in the README.
+- **Flow checkpoints in git** (Claude): the three final flow checkpoints are committed, as for the MLP; tuning copies stay ignored.

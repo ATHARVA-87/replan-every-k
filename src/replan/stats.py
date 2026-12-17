@@ -99,8 +99,98 @@ def thirds(rows, metric):
     return out
 
 
+# ---------- v2 ----------
+
+def summarise_v2(rows, idx):
+    out = []
+    for policy, g in rows.groupby("policy"):
+        s = summarise(g, idx)
+        sums = g.groupby(["noise", "k"])[["model_calls", "network_passes", "steps"]].sum().reset_index()
+        s = s.merge(sums, on=["noise", "k"])
+        s["plans_per_100_steps"] = 100 * s.model_calls / s.steps
+        s["network_passes_per_100_steps"] = 100 * s.network_passes / s.steps
+        s.insert(0, "policy", policy)
+        out.append(s.drop(columns=["model_calls", "network_passes", "steps", "calls_per_100_steps"]))
+    return pd.concat(out, ignore_index=True)
+
+
+def margin_rule(rows, s, metric, margin, idx):
+    """Largest k whose mean `metric` is within `margin` of the best k; paired interval of best - chosen."""
+    means = dict(zip(s.k, s[metric]))
+    best = max(means, key=lambda k: (means[k], -k))
+    chosen = max(k for k in means if means[best] - means[k] <= margin + 1e-12)
+    a, _ = matrix(rows[rows.k == best], metric)
+    b, _ = matrix(rows[rows.k == chosen], metric)
+    diff = (a - b).mean(axis=1)
+    ci = bootstrap_ci(diff, idx)
+    return {"metric": metric, "margin": margin, "best_k": int(best), "chosen_k": int(chosen),
+            "best_value": float(means[best]), "chosen_value": float(means[chosen]),
+            "difference": float(diff.mean()), "difference_ci": ci, "established": bool(ci[1] <= margin),
+            "values_by_k": {str(k): float(v) for k, v in means.items()}}
+
+
+def decide_v2(rows, summary, idx, ex):
+    """Primary: the 5-point success rule, applied only if the best success is at least 30%, else
+    'no decision' (max coverage shown). Secondary: largest k within 0.05 of the best mean max coverage."""
+    out = {}
+    for (policy, noise), s in summary.groupby(["policy", "noise"]):
+        r = rows[(rows.policy == policy) & (rows.noise == noise)]
+        best_success = float(s.success.max())
+        primary = (margin_rule(r, s, "success", ex["margin"], idx) if best_success >= ex["min_best_success"]
+                   else {"decision": "no decision", "reason": f"best success {best_success:.3f} is below "
+                         f"{ex['min_best_success']}", "max_coverage_by_k": {str(k): float(v) for k, v in zip(s.k, s.max_coverage)}})
+        secondary = {"label": "secondary", **margin_rule(r, s, "max_coverage", ex["coverage_margin"], idx)}
+        out.setdefault(policy, {})[str(noise)] = {"primary": primary, "secondary": secondary}
+    return out
+
+
+def paired_policy_difference(rows, a, b, idx, metric="success"):
+    """Mean over all settings of (policy a - policy b), per start (training seeds averaged), bootstrapped."""
+    def per_start(p):
+        g = rows[rows.policy == p].groupby("env_seed")[metric].mean()
+        return g.sort_index()
+    pa, pb = per_start(a), per_start(b)
+    assert (pa.index == pb.index).all()
+    diff = (pa - pb).to_numpy()
+    return {"a": a, "b": b, "metric": metric, "difference": float(diff.mean()), "ci": bootstrap_ci(diff, idx),
+            "settings": "all k and noise levels, dev starts"}
+
+
+def best_dev_k_clean(summary):
+    out = {}
+    for policy, s in summary[summary.noise == 0].groupby("policy"):
+        means = dict(zip(s.k, s.success))
+        out[policy] = int(max(means, key=lambda k: (means[k], -k)))
+    return out
+
+
+def main_v2(cfg):
+    ex = cfg["experiment"]
+    rows = load_rows("results/v2/experiment")
+    idx = resample_index(rows.env_seed.nunique(), ex["bootstrap"], ex["bootstrap_seed"])
+    summary = summarise_v2(rows, idx)
+    summary.to_csv("results/v2/summary.csv", index=False)
+    flow_vs_mlp = paired_policy_difference(rows, "flow", "model", idx)
+    flow_vs_mlp["flow_replaces_mlp"] = bool(flow_vs_mlp["ci"][0] > 0)
+    write_json("results/v2/decision.json", {
+        "rules": {"primary": f"5-point success rule only if best success >= {ex['min_best_success']}",
+                  "secondary": f"largest k within {ex['coverage_margin']} of the best mean max coverage"},
+        "by_policy": decide_v2(rows, summary, idx, ex),
+        "flow_vs_mlp_success": flow_vs_mlp,
+        "flow_vs_mlp_max_coverage": paired_policy_difference(rows, "flow", "model", idx, "max_coverage"),
+        "flow_vs_nn_success": paired_policy_difference(rows, "flow", "nn", idx),
+        "mlp_vs_nn_success": paired_policy_difference(rows, "model", "nn", idx),
+        "best_dev_k_clean": best_dev_k_clean(summary),
+        "n_starts": int(rows.env_seed.nunique()), "meta": run_metadata(cfg)})
+    print(summary[["policy", "noise", "k", "success", "max_coverage", "plans_per_100_steps",
+                   "network_passes_per_100_steps"]].round(3).to_string(index=False))
+
+
 def main():
+    import sys
     cfg = load_config()
+    if "--v2" in sys.argv:
+        return main_v2(cfg)
     ex = cfg["experiment"]
     rows = load_rows("results/experiment")
     n_starts = rows.env_seed.nunique()

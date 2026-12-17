@@ -30,7 +30,7 @@ flow:                          # v2 flow-matching policy; same inputs and hidden
   euler_steps: 10
   out_dir: results/v2/checkpoints
   train:                       # starts equal to the MLP's training settings; tuning changes only this block
-    steps: 20000
+    steps: 150000                # tuning attempt 2 (attempt 0: 20000, attempt 1: 60000)
     batch_size: 256
     lr: 1.0e-3
     weight_decay: 0.01
@@ -46,5 +46,7 @@ experiment:
   ks: [1, 2, 4, 8, 16]
   noise_stds: [0, 5, 10]       # pixels, one shared (dx, dy) shift of all 8 keypoints
   margin: 0.05                 # decision rule: within 5 percentage points of the best
+  min_best_success: 0.30       # v2: apply the 5-point rule only if the best success is at least 30%
+  coverage_margin: 0.05        # v2 secondary rule: within 0.05 mean max coverage of the best
   bootstrap: 10000
   bootstrap_seed: 0
