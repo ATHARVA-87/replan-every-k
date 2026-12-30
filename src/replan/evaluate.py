@@ -167,11 +167,17 @@ def v2_experiment(cfg):
     return run_grid(settings, seed_list(cfg, "dev"), "results/v2/experiment", cfg)
 
 
+V21_NOISES = (0, 5)
+
+
+def v21_settings(cfg):
+    return sum((v2_settings(p, cfg, noises=V21_NOISES) for p in ["mlp150k", "flow", "nn"]), [])
+
+
 def v21_experiment(cfg):
     """v2.1: 150,000-step MLP, flow and nearest neighbour, all k, noise 0 and 5 px, dev starts only.
     Flow and nearest neighbour repeat v2 settings to record pusher motion; all other columns must match v2."""
-    settings = sum((v2_settings(p, cfg, noises=[0, 5]) for p in ["mlp150k", "flow", "nn"]), [])
-    return run_grid(settings, seed_list(cfg, "dev"), "results/v21/experiment", cfg)
+    return run_grid(v21_settings(cfg), seed_list(cfg, "dev"), "results/v21/experiment", cfg)
 
 
 def v2_final(cfg):
