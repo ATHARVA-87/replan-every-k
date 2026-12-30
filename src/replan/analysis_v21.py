@@ -2,11 +2,13 @@
 
   python -m replan.analysis_v21      # writes results/v21/analysis.json and results/v21/step1_table.csv
 """
+from collections import Counter
+
 import numpy as np
 import pandas as pd
 
 from replan import ROOT, load_config, run_metadata, write_json
-from replan.evaluate import load_rows
+from replan.evaluate import V21_NOISES, load_rows, seed_list, v21_settings
 from replan.stats import bootstrap_ci, resample_index
 
 STUCK_MOTION_PX = 5.0     # stuck = failed and the pusher moved < 5 px in total over its last 50 steps
@@ -33,6 +35,20 @@ def best_k(rows, policy):
     return int(max(m.index, key=lambda k: (m[k], -k)))
 
 
+def check_v21_grid(rows, cfg):
+    """Check the scheduled starts before comparing or averaging the saved rows."""
+    seeds = seed_list(cfg, "dev")
+    expected = Counter((s["policy"], s["train_seed"], seed, s["k"], s["noise"])
+                       for s in v21_settings(cfg) for seed in seeds)
+    keys = ["policy", "train_seed", "env_seed", "k", "noise"]
+    actual = Counter(rows[keys].itertuples(index=False, name=None))
+    if actual != expected:
+        missing, extra = expected - actual, actual - expected
+        example = next(iter(missing or extra))
+        raise ValueError(f"Incomplete v2.1 grid: {sum(missing.values())} missing, "
+                         f"{sum(extra.values())} extra. Example {dict(zip(keys, example))}")
+
+
 def check_same_as_v2(v21, v2):
     """Flow and nearest-neighbour rows rerun in v2.1 must equal v2's in every shared column."""
     cols = ["policy", "train_seed", "env_seed", "k", "noise", "success", "max_coverage", "steps", "model_calls",
@@ -40,7 +56,7 @@ def check_same_as_v2(v21, v2):
     out = {}
     for p in ["flow", "nn"]:
         a = v21[v21.policy == p][cols].sort_values(cols[:5]).reset_index(drop=True)
-        b = v2[(v2.policy == p) & (v2.noise.isin(a.noise.unique()))][cols].sort_values(cols[:5]).reset_index(drop=True)
+        b = v2[(v2.policy == p) & (v2.noise.isin(V21_NOISES))][cols].sort_values(cols[:5]).reset_index(drop=True)
         out[p] = bool(a.equals(b))
     return out
 
@@ -108,6 +124,7 @@ def main():
     cfg = load_config()
     ex = cfg["experiment"]
     v21 = load_rows("results/v21/experiment")
+    check_v21_grid(v21, cfg)
     v2 = load_rows("results/v2/experiment")
     orig = v2[(v2.policy == "model") & (v2.noise == 0)]
     clean = pd.concat([orig, v21[v21.noise == 0]], ignore_index=True)
